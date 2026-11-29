@@ -7,6 +7,7 @@ import type { z } from 'zod'
 import { useConfirm } from '../components/confirm-context'
 import { FormError } from '../components/form'
 import { Icon } from '../components/Icon'
+import { ImportPanel } from '../components/ImportPanel'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, QueryState, Skeleton, SkeletonList } from '../components/states'
 import { button, card, input, muted, panel, textarea } from '../components/ui'
@@ -89,11 +90,14 @@ export function ClassDetailPage() {
           </QueryState>
         </section>
 
-        <AddStudentsForm
-          classId={classId}
-          remaining={MAX_STUDENTS - classroom.data.studentCount}
-          onAdded={setNewCodes}
-        />
+        <div className="space-y-6 self-start">
+          <AddStudentsForm
+            classId={classId}
+            remaining={MAX_STUDENTS - classroom.data.studentCount}
+            onAdded={setNewCodes}
+          />
+          <ImportStudents classId={classId} onAdded={setNewCodes} />
+        </div>
       </div>
     </div>
   )
@@ -340,7 +344,7 @@ function AddStudentsForm(props: { classId: number; remaining: number; onAdded: (
       : undefined)
 
   return (
-    <form className={`${card} space-y-3 self-start`} noValidate onSubmit={handleSubmit((v) => add.mutate(v))}>
+    <form className={`${card} space-y-3`} noValidate onSubmit={handleSubmit((v) => add.mutate(v))}>
       <div>
         <h2 className="text-heading text-ink">Thêm học sinh</h2>
         <p id="add-students-hint" className={muted}>
@@ -366,5 +370,37 @@ function AddStudentsForm(props: { classId: number; remaining: number; onAdded: (
         Thêm và tạo mã
       </button>
     </form>
+  )
+}
+
+function ImportStudents({ classId, onAdded }: { classId: number; onAdded: (codes: StudentCode[]) => void }) {
+  const queryClient = useQueryClient()
+  return (
+    <ImportPanel
+      title="Nhập từ file"
+      hint="File Excel (.xlsx) hoặc CSV có cột “Họ và tên”, tối đa 2 MB. Xem trước rồi mới lưu."
+      accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+      templates={[
+        { file: 'student-list-template.xlsx', label: 'File mẫu Excel' },
+        { file: 'student-list-example.csv', label: 'File mẫu CSV' },
+      ]}
+      preview={(file) => classApi.importStudents(classId, file, true)}
+      renderPreview={(data) => (
+        <div>
+          <p className="text-sm font-semibold text-ink">Tìm thấy {data.names.length} học sinh:</p>
+          <ol className="mt-1 max-h-48 list-inside list-decimal overflow-y-auto text-sm text-ink">
+            {data.names.map((name, i) => (
+              <li key={i}>{name}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      saveLabel={(data) => `Thêm ${data.names.length} học sinh và tạo mã`}
+      save={(file) => classApi.importStudents(classId, file, false)}
+      onSaved={(result) => {
+        onAdded(result.students)
+        void queryClient.invalidateQueries({ queryKey: classKeys.all })
+      }}
+    />
   )
 }

@@ -1,4 +1,5 @@
 import { api } from '../lib/api'
+import { readBlobError } from '../lib/files'
 import type {
   Analytics,
   Assignment,
@@ -41,6 +42,14 @@ export const assignmentApi = {
   analytics: async (id: number) => (await api.get<Analytics>(`/api/assignments/${id}/analytics`)).data,
   questionStats: async (id: number) =>
     (await api.get<QuestionStats>(`/api/assignments/${id}/question-stats`)).data,
+  /** One row per student plus a statistics sheet, built on the server. */
+  exportResults: async (id: number) => {
+    try {
+      return (await api.get<Blob>(`/api/assignments/${id}/results.xlsx`, { responseType: 'blob' })).data
+    } catch (error) {
+      throw await readBlobError(error)
+    }
+  },
 
   // Options for the class and quiz selects.
   allClasses: async () =>

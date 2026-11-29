@@ -8,6 +8,7 @@ import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, QueryState, Skeleton } from '../components/states'
 import { badge, button, card, muted, panel } from '../components/ui'
 import { problemOf } from '../lib/api'
+import { safeFileName, saveBlob } from '../lib/files'
 import type { Analytics, Assignment, QuestionStats } from '../lib/types'
 import { assignmentApi, assignmentKeys, studentLink } from './api'
 import { REVEAL_LABELS } from './schemas'
@@ -85,7 +86,11 @@ function Header({ assignment: a }: { assignment: Assignment }) {
       navigate('/assignments')
     },
   })
-  const failed = publish.error ?? close.error ?? remove.error
+  const download = useMutation({
+    mutationFn: () => assignmentApi.exportResults(a.id),
+    onSuccess: (blob) => saveBlob(blob, `${safeFileName(a.title)}.xlsx`),
+  })
+  const failed = publish.error ?? close.error ?? remove.error ?? download.error
   // 409 details explain the rule (no questions, due date passed…), so show them as they are.
   const error = failed ? (problemOf(failed)?.detail ?? 'Không thực hiện được, hãy thử lại.') : undefined
 
@@ -144,6 +149,18 @@ function Header({ assignment: a }: { assignment: Assignment }) {
               <Link to={`/assignments/${a.id}/edit`} className={button('secondary', 'sm')}>
                 Sửa
               </Link>
+            )}
+            {a.status !== 'draft' && (
+              <button
+                type="button"
+                className={button('secondary', 'sm')}
+                disabled={download.isPending}
+                title="Mỗi học sinh một dòng: điểm, giờ nộp, đúng/sai từng câu; kèm sheet thống kê"
+                onClick={() => download.mutate()}
+              >
+                <Icon name="download" className="size-4" />
+                {download.isPending ? 'Đang xuất…' : 'Xuất Excel'}
+              </button>
             )}
             {a.status === 'published' && (
               <button

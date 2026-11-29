@@ -1,5 +1,6 @@
 import { api } from '../lib/api'
-import type { Page, Quiz, QuizPayload, QuizSummary } from '../lib/types'
+import { fileForm } from '../lib/files'
+import type { Page, Quiz, QuizImport, QuizPayload, QuizSummary } from '../lib/types'
 
 export const PAGE_SIZE = 12
 
@@ -20,5 +21,8 @@ export const quizApi = {
   remove: async (id: number) => {
     await api.delete(`/api/quizzes/${id}`)
   },
+  /** The title defaults to the file name on the server. */
+  importFile: async (file: File, dryRun: boolean) =>
+    (await api.post<QuizImport>('/api/quizzes/import', fileForm(file), { params: { dryRun } })).data,
   duplicate: async (id: number) => (await api.post<Quiz>(`/api/quizzes/${id}/duplicate`)).data,
 }

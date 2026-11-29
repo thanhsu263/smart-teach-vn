@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { useConfirm } from '../components/confirm-context'
 import { FormError } from '../components/form'
 import { Icon } from '../components/Icon'
+import { ImportPanel } from '../components/ImportPanel'
 import { PageHeader, Pagination } from '../components/page'
 import { EmptyState, QueryState } from '../components/states'
 import { button, card, muted } from '../components/ui'
@@ -23,11 +24,18 @@ export function QuizzesPage() {
     placeholderData: keepPreviousData,
   })
 
+  const [importing, setImporting] = useState(false)
   const newQuiz = (
     <Link to="/quizzes/new" className={button('primary')}>
       <Icon name="plus" />
       Tạo quiz
     </Link>
+  )
+  const importButton = (
+    <button type="button" className={button('secondary')} onClick={() => setImporting(true)}>
+      <Icon name="upload" />
+      Nhập từ Excel
+    </button>
   )
 
   return (
@@ -35,8 +43,15 @@ export function QuizzesPage() {
       <PageHeader
         title="Quiz"
         description={`Tối đa ${MAX_QUIZZES} quiz, mỗi quiz tối đa 50 câu hỏi.`}
-        actions={newQuiz}
+        actions={
+          <>
+            {importButton}
+            {newQuiz}
+          </>
+        }
       />
+
+      {importing && <ImportQuiz onCancel={() => setImporting(false)} />}
 
       <QueryState
         query={quizzes}
@@ -47,7 +62,12 @@ export function QuizzesPage() {
             icon="quiz"
             title="Chưa có quiz nào"
             description="Soạn bộ câu hỏi một lần, rồi giao làm bài tập cho lớp hoặc chơi trực tiếp bằng mã PIN."
-            action={newQuiz}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                {importButton}
+                {newQuiz}
+              </div>
+            }
           />
         }
       >
@@ -148,5 +168,42 @@ function QuizRow({ quiz, onCopied }: { quiz: QuizSummary; onCopied: () => void }
       </div>
       {error && <FormError message={error} />}
     </li>
+  )
+}
+
+const KIND_LABELS = { single: 'Một đáp án', multi: 'Nhiều đáp án', true_false: 'Đúng/Sai', short_text: 'Trả lời ngắn' }
+
+function ImportQuiz({ onCancel }: { onCancel: () => void }) {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  return (
+    <ImportPanel
+      title="Nhập quiz từ Excel"
+      hint="Dùng đúng file mẫu (.xlsx, tối đa 2 MB, 50 câu). Tên quiz lấy theo tên file, sửa được sau khi nhập."
+      accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      templates={[{ file: 'quiz-template.xlsx', label: 'File mẫu quiz' }]}
+      preview={(file) => quizApi.importFile(file, true)}
+      renderPreview={(data) => (
+        <div>
+          <p className="text-sm font-semibold text-ink">
+            “{data.title}” · {data.questions.length} câu hỏi
+          </p>
+          <ol className="mt-1 max-h-60 list-inside list-decimal space-y-0.5 overflow-y-auto text-sm text-ink">
+            {data.questions.map((q, i) => (
+              <li key={i}>
+                <span className="text-ink-muted">[{KIND_LABELS[q.kind]}]</span> {q.prompt}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      saveLabel={(data) => `Tạo quiz ${data.questions.length} câu`}
+      save={(file) => quizApi.importFile(file, false)}
+      onSaved={(result) => {
+        void queryClient.invalidateQueries({ queryKey: quizKeys.all })
+        navigate(`/quizzes/${result.quizId}`)
+      }}
+      onCancel={onCancel}
+    />
   )
 }
