@@ -180,6 +180,7 @@ public class AssignmentService {
         assignment.setOpensAt(request.opensAt());
         assignment.setDueAt(request.dueAt());
         assignment.setRevealPolicy(request.revealPolicy());
+        assignment.setTimeLimitMinutes(request.timeLimitMinutes());
     }
 
     /** A due date that was already saved may stay in the past (e.g. when only the title changes). */

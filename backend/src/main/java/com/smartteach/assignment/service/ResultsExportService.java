@@ -39,7 +39,7 @@ public class ResultsExportService {
     static final String UNANSWERED = "–";
     /** Rows kept in memory while writing; older rows go to a temporary file (SXSSF). */
     private static final int ROWS_IN_MEMORY = 100;
-    private static final int FIRST_QUESTION_COLUMN = 6;
+    private static final int FIRST_QUESTION_COLUMN = 7;
     private static final Map<String, String> STATUS_LABELS = Map.of(
             AnalyticsService.NOT_STARTED, "Chưa làm",
             AttemptStatus.IN_PROGRESS.getValue(), "Đang làm",
@@ -90,7 +90,7 @@ public class ResultsExportService {
     private static void writeResults(Sheet sheet, Results results, CellStyle bold, CellStyle dateTime) {
         List<QuestionResponse> questions = results.questions();
         Row header = sheet.createRow(0);
-        String[] titles = {"STT", "Học sinh", "Trạng thái", "Điểm (/100)", "Số câu đúng", "Nộp lúc"};
+        String[] titles = {"STT", "Học sinh", "Trạng thái", "Điểm (/100)", "Số câu đúng", "Nộp lúc", "Rời tab"};
         for (int i = 0; i < titles.length; i++) {
             text(header, i, titles[i], bold);
         }
@@ -104,6 +104,9 @@ public class ResultsExportService {
             row.createCell(0).setCellValue(rowIndex);
             text(row, 1, student.name(), null);
             text(row, 2, STATUS_LABELS.getOrDefault(student.status(), student.status()), null);
+            if (student.tabLeaves() != null) {
+                row.createCell(6).setCellValue(student.tabLeaves());
+            }
             if (student.submittedAt() != null) {
                 row.createCell(3).setCellValue(student.score());
                 row.createCell(4).setCellValue(student.correctCount());
@@ -120,7 +123,7 @@ public class ResultsExportService {
         }
 
         sheet.createFreezePane(2, 1);  // the header row and the names stay visible while scrolling
-        int[] widths = {6, 28, 12, 12, 12, 18};
+        int[] widths = {6, 28, 12, 12, 12, 18, 9};
         for (int i = 0; i < widths.length; i++) {
             sheet.setColumnWidth(i, widths[i] * 256);
         }

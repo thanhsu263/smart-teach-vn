@@ -54,10 +54,20 @@ public class Attempt {
     @Column(name = "token_expires_at")
     private Instant tokenExpiresAt;
 
-    public Attempt(Long assignmentId, Long studentId, Instant now) {
+    /** Seed of this student's question and option order; null keeps the quiz order. */
+    @Column(name = "shuffle_seed", updatable = false)
+    private Long shuffleSeed;
+
+    /** Only changed by an UPDATE query (AttemptRepository.addTabLeave), so it is never written from here. */
+    @Column(name = "tab_leaves", nullable = false, insertable = false, updatable = false)
+    @Setter(AccessLevel.NONE)
+    private int tabLeaves;
+
+    public Attempt(Long assignmentId, Long studentId, Instant now, long shuffleSeed) {
         this.assignmentId = assignmentId;
         this.studentId = studentId;
         this.status = AttemptStatus.IN_PROGRESS;
         this.startedAt = now;
+        this.shuffleSeed = shuffleSeed;
     }
 }

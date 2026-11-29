@@ -21,7 +21,6 @@ import com.smartteach.classroom.service.AccessCodes;
 import com.smartteach.classroom.service.StudentService;
 import com.smartteach.common.exception.ApiException;
 import com.smartteach.common.security.Hashing;
-import com.smartteach.quiz.dto.OptionResponse;
 import com.smartteach.quiz.dto.QuestionResponse;
 import com.smartteach.quiz.service.Grading;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -31,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +45,10 @@ import tools.jackson.databind.JsonNode;
  * Student side, without an account. A student types the assignment code and their own access
  * code and gets an attempt token; every later call sends that token. Answers are saved one by
  * one (autosave) and only graded on the server when the attempt is submitted.
+ *
+ * <p>Basic anti-cheating: every attempt shows the questions and options in its own order (see
+ * {@link AttemptOrder}); the time limit is checked against the server clock only; leaving the
+ * tab is counted for the teacher, who decides what it means (nothing is subtracted).
  */
 @Service
 @RequiredArgsConstructor
@@ -52,6 +56,13 @@ import tools.jackson.databind.JsonNode;
 public class AttemptService {
 
     static final Duration TOKEN_TTL = Duration.ofDays(30);
+    /**
+     * An autosave sent in the last second still arrives a moment after the limit; answers are
+     * accepted this much longer so a slow network does not lose them.
+     */
+    static final Duration TIME_UP_GRACE = Duration.ofSeconds(5);
+    /** Same cap as the database check: enough to see a pattern, too small to be abused. */
+    static final int MAX_TAB_LEAVES = 100;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AssignmentRepository assignmentRepository;
@@ -83,7 +94,8 @@ public class AttemptService {
             if (!assignment.isOpen(now)) {
                 throw notOpen(assignment, now);
             }
-            attempt = attemptRepository.save(new Attempt(assignment.getId(), student.getId(), now));
+            attempt = attemptRepository.save(new Attempt(assignment.getId(), student.getId(), now,
+                    RANDOM.nextLong()));
         }
 
         byte[] bytes = new byte[32];
@@ -132,17 +144,55 @@ public class AttemptService {
         return new SavedAnswerResponse(position, saved.getSavedAt());
     }
 
-    /** Grades the saved answers. Submitting twice returns the first result instead of an error. */
+    /**
+     * Grades the saved answers. Submitting twice returns the first result instead of an error.
+     * After the time limit it still works (the page submits by itself when the countdown ends):
+     * the answers saved in time are graded as of the moment the time ran out.
+     */
     public AttemptResultResponse submit(Long attemptId, String token) {
         Attempt attempt = findByToken(attemptId, token);
         Assignment assignment = assignmentOf(attempt);
         Instant now = clock.instant();
         if (attempt.getStatus() == AttemptStatus.IN_PROGRESS) {
-            checkCanAnswer(attempt, assignment, now);
-            grade(attempt, snapshots.read(assignment.getQuizSnapshot()).questions(), now);
+            Instant timeUpAt = assignment.timeUpAt(attempt.getStartedAt());
+            boolean timeUp = timeUpAt != null && !now.isBefore(timeUpAt);
+            if (!timeUp) {
+                checkCanAnswer(attempt, assignment, now);
+            }
+            grade(attempt, snapshots.read(assignment.getQuizSnapshot()).questions(),
+                    timeUp ? submittedWhenTimeUp(attempt, assignment) : now);
             meterRegistry.counter("smartteach.attempts.submitted").increment();
         }
         return toResult(attempt, assignment, now);
+    }
+
+    /**
+     * Attempts whose time limit ran out without a submit (the tab was closed, say). Run by the
+     * deadline job, so the teacher does not see them "in progress" until the due date.
+     */
+    public int submitTimedOut() {
+        List<Attempt> timedOut = attemptRepository.findTimedOut(clock.instant().minus(TIME_UP_GRACE));
+        Map<Long, List<QuestionResponse>> questions = new HashMap<>();
+        for (Attempt attempt : timedOut) {
+            Assignment assignment = assignmentOf(attempt);
+            grade(attempt, questions.computeIfAbsent(assignment.getId(),
+                    id -> snapshots.read(assignment.getQuizSnapshot()).questions()),
+                    submittedWhenTimeUp(attempt, assignment));
+        }
+        meterRegistry.counter("smartteach.attempts.auto_submitted").increment(timedOut.size());
+        return timedOut.size();
+    }
+
+    /**
+     * The browser reports each time the student leaves the tab (visibilitychange). Only counted
+     * while the attempt is in progress, and at most {@link #MAX_TAB_LEAVES} times; the update is
+     * one SQL statement, so two reports at the same moment are both counted.
+     */
+    public void recordTabLeave(Long attemptId, String token) {
+        Attempt attempt = findByToken(attemptId, token);
+        if (attempt.getStatus() == AttemptStatus.IN_PROGRESS) {
+            attemptRepository.addTabLeave(attemptId, MAX_TAB_LEAVES);
+        }
     }
 
     /**
@@ -217,26 +267,41 @@ public class AttemptService {
         if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) {
             throw ApiException.conflict("The attempt has already been submitted");
         }
+        // Only the server clock counts; the countdown in the browser is just a display.
+        Instant timeUpAt = assignment.timeUpAt(attempt.getStartedAt());
+        if (timeUpAt != null && now.isAfter(timeUpAt.plus(TIME_UP_GRACE))) {
+            throw ApiException.conflict("The time limit is over");
+        }
         if (!assignment.isOpen(now)) {
             throw notOpen(assignment, now);
         }
     }
 
+    /** When the time ran out, or when the assignment ended if that came first. */
+    private static Instant submittedWhenTimeUp(Attempt attempt, Assignment assignment) {
+        Instant timeUpAt = assignment.timeUpAt(attempt.getStartedAt());
+        Instant endedAt = assignment.endedAt();
+        return endedAt != null && endedAt.isBefore(timeUpAt) ? endedAt : timeUpAt;
+    }
+
     private AttemptView toView(Attempt attempt, Assignment assignment, String studentName, Instant now) {
-        List<PublicQuestion> questions = snapshots.read(assignment.getQuizSnapshot()).questions().stream()
-                .map(q -> new PublicQuestion(q.position(), q.kind(), q.prompt(),
-                        q.options().stream().map(OptionResponse::label).toList()))
-                .toList();
+        List<PublicQuestion> questions = AttemptOrder.publicQuestions(
+                snapshots.read(assignment.getQuizSnapshot()).questions(), attempt.getShuffleSeed());
         Map<Integer, JsonNode> answers = new LinkedHashMap<>();
         for (AttemptAnswer answer : answerRepository.findByAttemptIdOrderByPosition(attempt.getId())) {
             answers.put(answer.getPosition(), snapshots.readAnswer(answer.getAnswer()));
         }
         return new AttemptView(attempt.getId(), assignment.getTitle(), assignment.getDescription(), studentName,
                 attempt.getStatus(), assignment.isOpen(now), assignment.getDueAt(), assignment.getRevealPolicy(),
+                assignment.getTimeLimitMinutes(), assignment.timeUpAt(attempt.getStartedAt()), now,
                 questions, answers);
     }
 
-    /** Score and correct answers are shown right away, or only once the assignment is over. */
+    /**
+     * Score and correct answers are shown right away, or only once the assignment is over. The
+     * questions come in the order the student saw them; options keep the quiz order, because the
+     * answer refers to them by index.
+     */
     private AttemptResultResponse toResult(Attempt attempt, Assignment assignment, Instant now) {
         boolean revealed = assignment.getRevealPolicy() == RevealPolicy.IMMEDIATE || assignment.isEnded(now);
         List<QuestionResult> questions = new ArrayList<>();
@@ -244,7 +309,8 @@ public class AttemptService {
             QuizSnapshot snapshot = snapshots.read(assignment.getQuizSnapshot());
             Map<Integer, AttemptAnswer> answers = answerRepository.findByAttemptIdOrderByPosition(attempt.getId())
                     .stream().collect(Collectors.toMap(AttemptAnswer::getPosition, Function.identity()));
-            for (QuestionResponse q : snapshot.questions()) {
+            for (int index : AttemptOrder.questionOrder(snapshot.questions().size(), attempt.getShuffleSeed())) {
+                QuestionResponse q = snapshot.questions().get(index);
                 AttemptAnswer answer = answers.get(q.position());
                 questions.add(new QuestionResult(q.position(), q.kind(), q.prompt(), q.options(),
                         q.acceptedAnswers(), answer == null ? null : snapshots.readAnswer(answer.getAnswer()),

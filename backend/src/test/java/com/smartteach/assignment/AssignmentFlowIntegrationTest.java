@@ -2,8 +2,10 @@ package com.smartteach.assignment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.smartteach.IntegrationTest;
 import com.smartteach.assignment.service.AttemptRetentionJob;
+import com.smartteach.assignment.service.AttemptService;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.EntityManagerFactory;
 import java.io.ByteArrayInputStream;
@@ -65,6 +68,9 @@ class AssignmentFlowIntegrationTest extends IntegrationTest {
     @Autowired
     MeterRegistry meterRegistry;
 
+    @Autowired
+    AttemptService attemptService;
+
     @Test
     void fullFlowFromPublishToAnalytics() throws Exception {
         Setup s = setUp("immediate");
@@ -104,7 +110,8 @@ class AssignmentFlowIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.score").value(100))
                 .andExpect(jsonPath("$.correctCount").value(4))
                 .andExpect(jsonPath("$.questions[*].correct", contains(true, true, true, true)))
-                .andExpect(jsonPath("$.questions[3].acceptedAnswers", contains("Phan Xi Păng", "Fansipan")));
+                .andExpect(jsonPath("$.questions[?(@.position == 3)].acceptedAnswers[*]",
+                        contains("Phan Xi Păng", "Fansipan")));
         // Submitting twice is harmless; answering after submit is not allowed.
         attempt(post("/api/public/attempts/" + an.id + "/submit"), again.token)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(100));
@@ -112,8 +119,12 @@ class AssignmentFlowIntegrationTest extends IntegrationTest {
 
         attempt(post("/api/public/attempts/" + binh.id + "/submit"), binh.token)
                 .andExpect(jsonPath("$.score").value(25))
-                .andExpect(jsonPath("$.questions[*].correct", contains(false, true, false, false)))
-                .andExpect(jsonPath("$.questions[3].answer").doesNotExist());
+                // Each student sees their own question order, so look the questions up by position.
+                .andExpect(jsonPath("$.questions[?(@.position == 0)].correct", contains(false)))
+                .andExpect(jsonPath("$.questions[?(@.position == 1)].correct", contains(true)))
+                .andExpect(jsonPath("$.questions[?(@.position == 2)].correct", contains(false)))
+                .andExpect(jsonPath("$.questions[?(@.position == 3)].correct", contains(false)))
+                .andExpect(jsonPath("$.questions[?(@.position == 3)].answer", contains(nullValue())));
         attempt(get("/api/public/attempts/" + binh.id + "/result"), binh.token)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(25));
         // Two real submissions; the repeated submit is not counted again.
@@ -153,9 +164,9 @@ class AssignmentFlowIntegrationTest extends IntegrationTest {
             Sheet sheet = workbook.getSheet("Kết quả");
             assertThat(sheet.getRow(1).getCell(1).getStringCellValue()).isEqualTo("An");
             assertThat(sheet.getRow(1).getCell(3).getNumericCellValue()).isEqualTo(100);
-            assertThat(IntStream.range(6, 10).mapToObj(c -> sheet.getRow(1).getCell(c).getStringCellValue()))
+            assertThat(IntStream.range(7, 11).mapToObj(c -> sheet.getRow(1).getCell(c).getStringCellValue()))
                     .containsOnly("✓");
-            assertThat(IntStream.range(6, 9).mapToObj(c -> sheet.getRow(2).getCell(c).getStringCellValue()))
+            assertThat(IntStream.range(7, 10).mapToObj(c -> sheet.getRow(2).getCell(c).getStringCellValue()))
                     .containsExactly("✗", "✓", "✗");
             assertThat(sheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("Chưa làm");
             assertThat(workbook.getSheet("Thống kê").getRow(5).getCell(1).getNumericCellValue()).isEqualTo(62.5);
@@ -186,7 +197,8 @@ class AssignmentFlowIntegrationTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.studentName").value("An"))
                 .andExpect(jsonPath("$.open").value(true))
-                .andExpect(jsonPath("$.questions[2].options", contains("Đà Nẵng", "Gia Lai", "Khánh Hoà")))
+                .andExpect(jsonPath("$.questions[?(@.position == 2)].options[*].label",
+                        containsInAnyOrder("Đà Nẵng", "Gia Lai", "Khánh Hoà")))
                 .andReturn().getResponse().getContentAsString();
         assertThat(json).doesNotContain("correct").doesNotContain("Fansipan").doesNotContain("acceptedAnswers");
         attempt(get("/api/public/attempts/" + started.id + "/result"), started.token)
@@ -355,6 +367,122 @@ class AssignmentFlowIntegrationTest extends IntegrationTest {
                 old.id)).isZero();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM attempts WHERE id = ?", Integer.class, recent.id))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void eachAttemptHasItsOwnStableOrderAndIsGradedByOptionId() throws Exception {
+        Setup s = setUp("immediate");
+        String code = publish(s);
+        Started an = start(code, s.codes.get(0));
+        String view = attempt(get("/api/public/attempts/" + an.id), an.token)
+                .andReturn().getResponse().getContentAsString();
+        List<Integer> order = JsonPath.read(view, "$.questions[*].position");
+        assertThat(order).containsExactlyInAnyOrder(0, 1, 2, 3);
+        assertThat(jdbc.queryForObject("SELECT shuffle_seed FROM attempts WHERE id = ?", Long.class, an.id))
+                .isNotNull();
+
+        // Reopening (or another device) shows exactly the same order.
+        Started again = start(code, s.codes.get(0));
+        String reopened = attempt(get("/api/public/attempts/" + again.id), again.token)
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<List<Object>>read(reopened, "$.questions"))
+                .isEqualTo(JsonPath.<List<Object>>read(view, "$.questions"));
+
+        // Option ids are the quiz indexes, whatever place they are shown in; "Đúng / Sai" keeps its order.
+        assertThat(JsonPath.<List<String>>read(view, "$.questions[?(@.position == 2)].options[?(@.id == 2)].label"))
+                .containsExactly("Khánh Hoà");
+        assertThat(JsonPath.<List<Integer>>read(view, "$.questions[?(@.position == 1)].options[*].id"))
+                .containsExactly(0, 1);
+
+        save(again, 0, "0");
+        save(again, 2, "[2, 0]");
+        attempt(post("/api/public/attempts/" + an.id + "/submit"), again.token)
+                .andExpect(jsonPath("$.score").value(50))
+                // The result lists the questions in the order the student saw them.
+                .andExpect(jsonPath("$.questions[*].position", contains(order.toArray())));
+    }
+
+    @Test
+    void timeLimitIsCountedByTheServer() throws Exception {
+        Setup s = setUp("immediate");
+        String base = "/api/assignments/" + s.assignmentId;
+        String json = assignmentJson(s, "immediate", null);
+        perform(s.teacher, put(base), json.replace("}", ", \"timeLimitMinutes\": 0}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.timeLimitMinutes").exists());
+        perform(s.teacher, put(base), json.replace("}", ", \"timeLimitMinutes\": 10}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.timeLimitMinutes").value(10));
+        String code = publish(s);
+
+        Started an = start(code, s.codes.get(0));
+        attempt(get("/api/public/attempts/" + an.id), an.token)
+                .andExpect(jsonPath("$.timeLimitMinutes").value(10))
+                .andExpect(jsonPath("$.timeUpAt").exists())
+                .andExpect(jsonPath("$.serverTime").exists());
+        save(an, 0, "0").andExpect(status().isOk());
+
+        // A moment over the limit: a late autosave is still taken.
+        jdbc.update("UPDATE attempts SET started_at = now() - interval '10 minutes 2 seconds' WHERE id = ?", an.id);
+        save(an, 1, "0").andExpect(status().isOk());
+
+        // Clearly over: answers are refused whatever the browser clock says, but submitting still
+        // works and is dated when the time ran out.
+        jdbc.update("UPDATE attempts SET started_at = now() - interval '11 minutes' WHERE id = ?", an.id);
+        save(an, 2, "[0, 2]").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", containsString("time limit")));
+        attempt(post("/api/public/attempts/" + an.id + "/submit"), an.token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("submitted"))
+                .andExpect(jsonPath("$.score").value(50));
+        assertThat(jdbc.queryForObject("SELECT submitted_at = started_at + interval '10 minutes' FROM attempts "
+                + "WHERE id = ?", Boolean.class, an.id)).isTrue();
+    }
+
+    @Test
+    void timedOutAttemptsAreSubmittedWithoutTheStudent() throws Exception {
+        Setup s = setUp("immediate");
+        perform(s.teacher, put("/api/assignments/" + s.assignmentId),
+                assignmentJson(s, "immediate", null).replace("}", ", \"timeLimitMinutes\": 15}"))
+                .andExpect(status().isOk());
+        String code = publish(s);
+        Started gone = start(code, s.codes.get(0));
+        save(gone, 0, "0");
+        Started working = start(code, s.codes.get(1));
+        jdbc.update("UPDATE attempts SET started_at = now() - interval '1 hour' WHERE id = ?", gone.id);
+
+        assertThat(attemptService.submitTimedOut()).isPositive();
+
+        assertThat(jdbc.queryForObject("SELECT status FROM attempts WHERE id = ?", String.class, gone.id))
+                .isEqualTo("submitted");
+        assertThat(jdbc.queryForObject("SELECT score FROM attempts WHERE id = ?", Integer.class, gone.id))
+                .isEqualTo(25);
+        assertThat(jdbc.queryForObject("SELECT status FROM attempts WHERE id = ?", String.class, working.id))
+                .isEqualTo("in_progress");
+    }
+
+    @Test
+    void tabLeavesAreCountedForTheTeacherOnly() throws Exception {
+        Setup s = setUp("immediate");
+        String code = publish(s);
+        Started an = start(code, s.codes.get(0));
+        Started binh = start(code, s.codes.get(1));
+        String leave = "/api/public/attempts/" + an.id + "/tab-leaves";
+        attempt(post(leave), an.token).andExpect(status().isNoContent());
+        attempt(post(leave), an.token).andExpect(status().isNoContent());
+        attempt(post(leave), binh.token).andExpect(status().isNotFound());
+
+        // Capped, so a script cannot grow it without end.
+        jdbc.update("UPDATE attempts SET tab_leaves = 100 WHERE id = ?", binh.id);
+        attempt(post("/api/public/attempts/" + binh.id + "/tab-leaves"), binh.token)
+                .andExpect(status().isNoContent());
+
+        // The score is not touched, and leaving after submitting is not counted.
+        save(an, 0, "0");
+        attempt(post("/api/public/attempts/" + an.id + "/submit"), an.token)
+                .andExpect(jsonPath("$.score").value(25));
+        attempt(post(leave), an.token).andExpect(status().isNoContent());
+
+        perform(s.teacher, get("/api/assignments/" + s.assignmentId + "/analytics"))
+                .andExpect(jsonPath("$.students[*].tabLeaves", contains(2, 100, null)));
     }
 
     // --- helpers ---

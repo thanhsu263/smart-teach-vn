@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 public class AssignmentDeadlineJob {
 
     private final AssignmentDeadlineService deadlineService;
+    private final AttemptService attemptService;
 
     @Scheduled(initialDelayString = "${app.jobs.deadline-initial-delay:2m}",
             fixedDelayString = "${app.jobs.deadline-interval:1h}")
@@ -29,6 +30,14 @@ public class AssignmentDeadlineJob {
             } catch (RuntimeException e) {
                 log.error("Could not finish assignment {}", id, e);
             }
+        }
+        try {
+            int timedOut = attemptService.submitTimedOut();
+            if (timedOut > 0) {
+                log.info("Submitted {} attempts whose time limit ran out", timedOut);
+            }
+        } catch (RuntimeException e) {
+            log.error("Could not submit the timed-out attempts", e);
         }
         for (Long id : deadlineService.dueForReminder()) {
             try {

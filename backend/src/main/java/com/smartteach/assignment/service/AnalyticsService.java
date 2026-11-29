@@ -59,7 +59,8 @@ public class AnalyticsService {
         for (Student student : students) {
             Attempt attempt = attempts.get(student.getId());
             if (attempt == null) {
-                progress.add(new StudentProgress(student.getId(), student.getName(), NOT_STARTED, null, null, null));
+                progress.add(new StudentProgress(student.getId(), student.getName(), NOT_STARTED, null, null, null,
+                        null));
                 continue;
             }
             if (attempt.getStatus() == AttemptStatus.SUBMITTED) {
@@ -69,7 +70,7 @@ public class AnalyticsService {
                 inProgress++;
             }
             progress.add(new StudentProgress(student.getId(), student.getName(), attempt.getStatus().getValue(),
-                    attempt.getScore(), attempt.getCorrectCount(), attempt.getSubmittedAt()));
+                    attempt.getScore(), attempt.getCorrectCount(), attempt.getSubmittedAt(), attempt.getTabLeaves()));
         }
 
         Double averageScore = submitted == 0 ? null : round1((double) scoreSum / submitted);

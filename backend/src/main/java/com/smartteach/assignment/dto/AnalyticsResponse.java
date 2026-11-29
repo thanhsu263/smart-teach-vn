@@ -10,8 +10,11 @@ public record AnalyticsResponse(int studentCount, int submittedCount, int inProg
     public record QuestionStats(int position, String prompt, int answered, int correct, Double correctRate) {
     }
 
-    /** {@code status} is not_started, in_progress or submitted. */
+    /**
+     * {@code status} is not_started, in_progress or submitted. {@code tabLeaves} is how often the
+     * student left the tab (null when not started); it is only shown, never used in the score.
+     */
     public record StudentProgress(Long studentId, String name, String status, Integer score, Integer correctCount,
-                                  Instant submittedAt) {
+                                  Instant submittedAt, Integer tabLeaves) {
     }
 }
