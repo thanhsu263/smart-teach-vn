@@ -32,9 +32,9 @@ class ResultsExportServiceTest {
         AnalyticsResponse analytics = new AnalyticsResponse(3, 1, 1, 50.0,
                 List.of(new QuestionStats(0, "1 + 1 = ?", 1, 1, 100.0),
                         new QuestionStats(1, "Thủ đô?", 0, 0, 0.0)),
-                List.of(new StudentProgress(10L, "=HYPERLINK(\"x\")", "submitted", 50, 1, submitted),
-                        new StudentProgress(11L, "Bình", "in_progress", null, null, null),
-                        new StudentProgress(12L, "Chi", "not_started", null, null, null)));
+                List.of(new StudentProgress(10L, "=HYPERLINK(\"x\")", "submitted", 50, 1, submitted, 3),
+                        new StudentProgress(11L, "Bình", "in_progress", null, null, null, 0),
+                        new StudentProgress(12L, "Chi", "not_started", null, null, null, null)));
         Results results = new Results("Kiểm tra 15 phút",
                 List.of(question(0, "1 + 1 = ?"), question(1, "Thủ đô?")), analytics,
                 Map.of(10L, Map.of(0, true)));
@@ -45,7 +45,7 @@ class ResultsExportServiceTest {
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(out.toByteArray()))) {
             Sheet sheet = workbook.getSheet("Kết quả");
             assertThat(texts(sheet.getRow(0))).containsExactly(
-                    "STT", "Học sinh", "Trạng thái", "Điểm (/100)", "Số câu đúng", "Nộp lúc", "Câu 1", "Câu 2");
+                    "STT", "Học sinh", "Trạng thái", "Điểm (/100)", "Số câu đúng", "Nộp lúc", "Rời tab", "Câu 1", "Câu 2");
             Row an = sheet.getRow(1);
             // A name that looks like a formula stays text.
             assertThat(an.getCell(1).getCellType()).isEqualTo(CellType.STRING);
@@ -53,9 +53,11 @@ class ResultsExportServiceTest {
             assertThat(an.getCell(2).getStringCellValue()).isEqualTo("Đã nộp");
             assertThat(an.getCell(3).getNumericCellValue()).isEqualTo(50);
             assertThat(an.getCell(5).getLocalDateTimeCellValue()).isEqualTo(LocalDateTime.of(2026, 11, 20, 9, 30));
-            assertThat(an.getCell(6).getStringCellValue()).isEqualTo(ResultsExportService.RIGHT);
-            assertThat(an.getCell(7).getStringCellValue()).isEqualTo(ResultsExportService.UNANSWERED);
-            assertThat(texts(sheet.getRow(2))).containsExactly("", "Bình", "Đang làm");
+            assertThat(an.getCell(6).getNumericCellValue()).isEqualTo(3);
+            assertThat(an.getCell(7).getStringCellValue()).isEqualTo(ResultsExportService.RIGHT);
+            assertThat(an.getCell(8).getStringCellValue()).isEqualTo(ResultsExportService.UNANSWERED);
+            assertThat(texts(sheet.getRow(2))).containsExactly("", "Bình", "Đang làm", "", "", "", "");
+            assertThat(sheet.getRow(2).getCell(6).getNumericCellValue()).isZero();
             assertThat(sheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("Chưa làm");
             assertThat(sheet.getRow(3).getCell(3)).isNull();
 
@@ -74,14 +76,14 @@ class ResultsExportServiceTest {
     @Test
     void nobodySubmittedLeavesTheAverageEmpty() throws IOException {
         AnalyticsResponse analytics = new AnalyticsResponse(1, 0, 0, null, List.of(),
-                List.of(new StudentProgress(1L, "An", "not_started", null, null, null)));
+                List.of(new StudentProgress(1L, "An", "not_started", null, null, null, null)));
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         service.write(new Results("Nháp", List.of(), analytics, Map.of()), out);
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(out.toByteArray()))) {
             assertThat(workbook.getSheet("Thống kê").getRow(5).getCell(1)).isNull();
-            assertThat(workbook.getSheet("Kết quả").getRow(0).getLastCellNum()).isEqualTo((short) 6);
+            assertThat(workbook.getSheet("Kết quả").getRow(0).getLastCellNum()).isEqualTo((short) 7);
         }
     }
 

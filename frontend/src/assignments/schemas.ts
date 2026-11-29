@@ -13,6 +13,11 @@ export const assignmentSchema = z
     opensAt: z.string(),
     dueAt: z.string(),
     revealPolicy: z.enum(['immediate', 'after_close']),
+    // Empty = no time limit. Kept as text, like the other inputs, and checked here.
+    timeLimitMinutes: z
+      .string()
+      .trim()
+      .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 300), 'Từ 1 đến 300 phút'),
   })
   .refine((v) => !v.opensAt || !v.dueAt || new Date(v.dueAt) > new Date(v.opensAt), {
     path: ['dueAt'],
@@ -40,6 +45,7 @@ export function toForm(assignment?: Assignment, classId?: string): AssignmentFor
     opensAt: toLocalInput(assignment?.opensAt ?? null),
     dueAt: toLocalInput(assignment?.dueAt ?? null),
     revealPolicy: assignment?.revealPolicy ?? 'after_close',
+    timeLimitMinutes: assignment?.timeLimitMinutes ? String(assignment.timeLimitMinutes) : '',
   }
 }
 
@@ -52,6 +58,7 @@ export function toPayload(form: AssignmentForm): AssignmentPayload {
     opensAt: toInstant(form.opensAt),
     dueAt: toInstant(form.dueAt),
     revealPolicy: form.revealPolicy,
+    timeLimitMinutes: form.timeLimitMinutes ? Number(form.timeLimitMinutes) : null,
   }
 }
 

@@ -89,6 +89,9 @@ Lighthouse (production build, simulated mobile throttling, median of 3 runs):
 - **Assignments:** publish freezes a snapshot of the quiz, students take it with their code,
   answers autosave, grading happens on the server, results are revealed immediately or after
   closing, per-question analytics.
+- **Basic anti-cheat:** each attempt gets its own question and option order (stable when
+  reopened), an optional time limit counted by the server, and a tab-leave count the teacher
+  can see, see [Anti-cheat](#anti-cheat).
 - **Item analysis:** per question the correct rate (difficulty), the discrimination index (top
   27% vs bottom 27%, native SQL with window functions) and the most chosen wrong answer; the UI
   flags questions that are too hard or do not separate students.
@@ -381,7 +384,7 @@ status goes `draft` → `published` → `closed`.
 | Endpoint | Description |
 |---|---|
 | `GET /api/assignments?classId=&page=0&size=20` | My assignments, optionally for one class |
-| `POST /api/assignments` | Create a draft: class, quiz, title, description, `opensAt`, `dueAt`, `revealPolicy` |
+| `POST /api/assignments` | Create a draft: class, quiz, title, description, `opensAt`, `dueAt`, `revealPolicy`, `timeLimitMinutes` (1–300, optional) |
 | `GET` / `PUT` / `DELETE /api/assignments/{id}` | Read, edit, delete (attempts go with it) |
 | `POST /api/assignments/{id}/publish` | Freeze the quiz into a snapshot and open the assignment |
 | `POST /api/assignments/{id}/close` | Close early; attempts in progress are submitted and graded, students can no longer save |
@@ -395,9 +398,10 @@ Students use the public endpoints, without an account:
 |---|---|
 | `POST /api/public/assignments/{code}/start` | `{"accessCode": "..."}` → attempt token + questions (no answers) |
 | `GET /api/public/attempts/{id}` | The attempt with the answers saved so far |
-| `PUT /api/public/attempts/{id}/answers/{position}` | Save one answer (autosave) |
+| `PUT /api/public/attempts/{id}/answers/{position}` | Save one answer (autosave); choices are option `id`s |
 | `POST /api/public/attempts/{id}/submit` | Grade on the server and return the result |
 | `GET /api/public/attempts/{id}/result` | Score and correct answers, when the reveal policy allows |
+| `POST /api/public/attempts/{id}/tab-leaves` | Count one tab leave (`204`), see [Anti-cheat](#anti-cheat) |
 
 Every `/attempts` call sends the token in the `X-Attempt-Token` header.
 
@@ -463,6 +467,30 @@ four queries whatever the class size:
   differently: `[2,0]` and `[0,2]` are the same multi choice, and "Bạch Mã" and " bach  ma" the
   same text once normalised like the grader does.
 
+### Anti-cheat
+
+Simple measures that make copying from a neighbour or googling under a timer harder, without
+punishing anyone automatically:
+
+- **Own order per attempt.** Starting an attempt stores a random `shuffle_seed`.
+  [`AttemptOrder`](backend/src/main/java/com/smartteach/assignment/service/AttemptOrder.java)
+  shuffles the questions and the options of each question with `new Random(seed)` (Fisher–Yates),
+  so reopening the page or switching devices shows exactly the same order, and nothing extra is
+  stored per question. "Đúng / Sai" keeps its order. Each option is sent as `{id, label}` where
+  `id` is its index in the quiz, and answers use these ids, so grading, analytics and the Excel
+  export never depend on the shuffled place. Answers are still saved per quiz `position`.
+- **Timer on the server.** With `timeLimitMinutes`, the attempt ends at
+  `started_at + limit`. The view sends `timeUpAt` and the server's clock (`serverTime`), so the
+  countdown does not trust the device clock. After `timeUpAt` + 5 seconds of grace (for a save
+  that was already on its way) saving returns **409**. Submitting is still accepted and is dated
+  `timeUpAt`; the browser submits by itself at 0, and attempts whose student left are submitted
+  by the hourly `AssignmentDeadlineJob`.
+- **Tab leaves.** The page reports `visibilitychange` → hidden while the attempt is in progress.
+  The counter is increased in one SQL `UPDATE … SET tab_leaves = tab_leaves + 1 WHERE tab_leaves
+  < 100`, so parallel reports never lose a count and a script cannot grow it without end. The
+  teacher sees the number in the student list and in the Excel export ("Rời tab"); the score is
+  never changed, because a tab leave can also be a phone call or a notification.
+
 ## Excel import and export
 
 Teachers in Vietnam keep class lists and question banks in Excel, so they can bring them in
@@ -478,7 +506,7 @@ instead of typing. Templates are in [docs/templates](docs/templates):
 |---|---|
 | `POST /api/classes/{id}/students/import` | Multipart `file`; `?dryRun=true` returns the names found and saves nothing (200), otherwise the new students with their codes (201) |
 | `POST /api/quizzes/import` | Multipart `file` and optional `title` (default: the file name); `?dryRun=true` returns the questions read |
-| `GET /api/assignments/{id}/results.xlsx` | Sheet `Kết quả`: per student status, score, submit time and ✓ / ✗ per question; sheet `Thống kê`: counts, average / highest / lowest score, correct rate per question |
+| `GET /api/assignments/{id}/results.xlsx` | Sheet `Kết quả`: per student status, score, submit time, tab leaves and ✓ / ✗ per question; sheet `Thống kê`: counts, average / highest / lowest score, correct rate per question |
 
 In the UI: "Nhập từ file" on the class page, "Nhập từ Excel" on the quiz list (opens the new
 quiz in the editor) and "Xuất Excel" on a published assignment. Each import shows a preview and

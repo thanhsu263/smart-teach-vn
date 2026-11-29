@@ -14,6 +14,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -53,15 +55,28 @@ public class AttemptController {
     }
 
     @PutMapping("/attempts/{id}/answers/{position}")
-    @Operation(summary = "Save (autosave) the answer to one question; null clears it")
+    @Operation(summary = "Save (autosave) the answer to one question; null clears it",
+            description = "Options are referred to by their id, not the shuffled display order. 409 once the "
+                    + "server-side time limit is over.")
     public SavedAnswerResponse saveAnswer(@PathVariable Long id, @PathVariable int position,
                                           @RequestHeader(name = TOKEN_HEADER, required = false) String token,
                                           @RequestBody AnswerRequest request) {
         return attemptService.saveAnswer(id, token, position, request.answer());
     }
 
+    @PostMapping("/attempts/{id}/tab-leaves")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Count one time the student left the tab",
+            description = "Sent by the page on visibilitychange. Shown to the teacher only, never subtracted "
+                    + "from the score; ignored after submit and capped at 100 per attempt.")
+    public void tabLeave(@PathVariable Long id, @RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+        attemptService.recordTabLeave(id, token);
+    }
+
     @PostMapping("/attempts/{id}/submit")
-    @Operation(summary = "Submit and grade the attempt")
+    @Operation(summary = "Submit and grade the attempt",
+            description = "Also accepted after the time limit: answers saved in time are graded as of the "
+                    + "moment the time ran out.")
     public AttemptResultResponse submit(@PathVariable Long id,
                                         @RequestHeader(name = TOKEN_HEADER, required = false) String token) {
         return attemptService.submit(id, token);

@@ -148,6 +148,8 @@ export interface Assignment {
   opensAt: string | null
   dueAt: string | null
   revealPolicy: RevealPolicy
+  /** Minutes each student has from their start; null = no limit. */
+  timeLimitMinutes: number | null
   status: AssignmentStatus
   /** Null until published: the questions are copied from the quiz at that moment. */
   questionCount: number | null
@@ -164,6 +166,7 @@ export interface AssignmentPayload {
   opensAt: string | null
   dueAt: string | null
   revealPolicy: RevealPolicy
+  timeLimitMinutes: number | null
 }
 
 export interface Analytics {
@@ -179,6 +182,8 @@ export interface Analytics {
     score: number | null
     correctCount: number | null
     submittedAt: string | null
+    /** Times the student left the tab; null when not started. Never used in the score. */
+    tabLeaves: number | null
   }[]
 }
 
@@ -200,7 +205,7 @@ export interface QuestionStats {
   }[]
 }
 
-/** single/true_false: option index; multi: list of indexes; short_text: text. */
+/** single/true_false: option id; multi: list of ids; short_text: text. */
 export type AnswerValue = number | number[] | string
 
 export interface AttemptView {
@@ -212,7 +217,13 @@ export interface AttemptView {
   open: boolean
   dueAt: string | null
   revealPolicy: RevealPolicy
-  questions: { position: number; kind: QuestionKind; prompt: string; options: string[] }[]
+  timeLimitMinutes: number | null
+  /** When the server stops taking answers; null without a time limit. */
+  timeUpAt: string | null
+  /** The server clock when this was sent, so the countdown does not trust the device clock. */
+  serverTime: string
+  /** In this attempt's shuffled order; answers are keyed by position and refer to option ids. */
+  questions: { position: number; kind: QuestionKind; prompt: string; options: { id: number; label: string }[] }[]
   answers: Record<string, AnswerValue>
 }
 

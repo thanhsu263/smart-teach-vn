@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import java.time.Duration;
 import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -59,6 +60,10 @@ public class Assignment {
     @Column(name = "due_at")
     private Instant dueAt;
 
+    /** Minutes each student has from starting; null means only the due date counts. */
+    @Column(name = "time_limit_minutes")
+    private Integer timeLimitMinutes;
+
     @Column(name = "reveal_policy", nullable = false, length = 20)
     private RevealPolicy revealPolicy;
 
@@ -100,6 +105,14 @@ public class Assignment {
             return closedAt;
         }
         return dueAt;
+    }
+
+    /**
+     * When the time limit of an attempt started at {@code startedAt} runs out, or null without a
+     * limit. The due date still applies on its own through {@link #isOpen}.
+     */
+    public Instant timeUpAt(Instant startedAt) {
+        return timeLimitMinutes == null ? null : startedAt.plus(Duration.ofMinutes(timeLimitMinutes));
     }
 
     /** Closed by the teacher or past the deadline: nobody can answer any more. */
