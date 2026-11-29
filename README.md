@@ -97,6 +97,9 @@ Lighthouse (production build, simulated mobile throttling, median of 3 runs):
 - **Deadlines and email:** attempts left in progress are submitted and graded when the
   assignment ends; the teacher gets a reminder 24 hours before the deadline and a summary when
   it ends, sent through a transactional outbox with retries (can be turned off per account).
+- **Excel import / export:** import a student list (`.xlsx` or `.csv`) or quiz questions from
+  a template with a preview first, and download an assignment's results as `.xlsx`, see
+  [Excel import and export](#excel-import-and-export).
 - **Data retention:** a nightly job deletes student attempts older than 90 days.
 - **Security & operations:** rate limits, password reset by email, optimistic locking,
   request ids with JSON logs and Prometheus metrics, see
@@ -312,6 +315,7 @@ will use to open assignments.
 | `GET` / `PUT` / `DELETE /api/classes/{id}` | Read, rename, delete (students, assignments and results go with it) |
 | `GET /api/classes/{id}/students` | Students in order, with the code hint only |
 | `POST /api/classes/{id}/students` | Add many students at once: `{"names": ["An", "Bình"]}` → their codes |
+| `POST /api/classes/{id}/students/import?dryRun=` | Add students from an `.xlsx` / `.csv` file, see [Excel import](#excel-import-and-export) |
 | `PUT` / `DELETE /api/students/{id}` | Rename or remove a student |
 | `POST /api/students/{id}/access-code` | Replace a student's code (the old one stops working) |
 
@@ -350,6 +354,7 @@ accepted answers must be different from each other (ignoring case and surroundin
 | `POST /api/quizzes` | Create a quiz with its questions |
 | `GET` / `PUT` / `DELETE /api/quizzes/{id}` | Read, replace, delete |
 | `POST /api/quizzes/{id}/duplicate` | Copy a quiz; the title gets the suffix `(bản sao)` |
+| `POST /api/quizzes/import?dryRun=` | Create a quiz from the Excel template, see [Excel import](#excel-import-and-export) |
 
 Design notes:
 
@@ -382,6 +387,7 @@ status goes `draft` → `published` → `closed`.
 | `POST /api/assignments/{id}/close` | Close early; attempts in progress are submitted and graded, students can no longer save |
 | `GET /api/assignments/{id}/analytics` | Average score, correct rate per question, every student's status |
 | `GET /api/assignments/{id}/question-stats` | Item analysis per question, see [Item analysis](#item-analysis) |
+| `GET /api/assignments/{id}/results.xlsx` | Results as Excel: one row per student and a statistics sheet |
 
 Students use the public endpoints, without an account:
 
@@ -456,6 +462,47 @@ four queries whatever the class size:
 - The most chosen wrong answer is counted in Java, because equal answers can be stored
   differently: `[2,0]` and `[0,2]` are the same multi choice, and "Bạch Mã" and " bach  ma" the
   same text once normalised like the grader does.
+
+## Excel import and export
+
+Teachers in Vietnam keep class lists and question banks in Excel, so they can bring them in
+instead of typing. Templates are in [docs/templates](docs/templates):
+
+| File | Use |
+|---|---|
+| [student-list-template.xlsx](docs/templates/student-list-template.xlsx) | Class list with `STT` and `Họ và tên` columns; title rows above the header are fine |
+| [student-list-example.csv](docs/templates/student-list-example.csv) | The same list as CSV (UTF-8; comma, semicolon or tab separated) |
+| [quiz-template.xlsx](docs/templates/quiz-template.xlsx) | One question per row: kind, prompt, answers A–F, correct letters (`A` or `A,C`), seconds, `x` to ignore accents; a second sheet explains each column |
+
+| Endpoint | Description |
+|---|---|
+| `POST /api/classes/{id}/students/import` | Multipart `file`; `?dryRun=true` returns the names found and saves nothing (200), otherwise the new students with their codes (201) |
+| `POST /api/quizzes/import` | Multipart `file` and optional `title` (default: the file name); `?dryRun=true` returns the questions read |
+| `GET /api/assignments/{id}/results.xlsx` | Sheet `Kết quả`: per student status, score, submit time and ✓ / ✗ per question; sheet `Thống kê`: counts, average / highest / lowest score, correct rate per question |
+
+In the UI: "Nhập từ file" on the class page, "Nhập từ Excel" on the quiz list (opens the new
+quiz in the editor) and "Xuất Excel" on a published assignment. Each import shows a preview and
+saves only after the teacher confirms.
+
+Design notes:
+
+- **All or nothing.** Every row is checked first. If any row is wrong the answer is **400** with
+  a `rowErrors` list (`row`, `field`, `message`, where `row` is the number Excel shows) and
+  nothing is saved. Quiz rows go through the same Bean Validation and `QuizRules` as the editor,
+  so a question that the editor refuses cannot be imported either.
+- **The content decides the type, not the extension.** The first bytes must be a ZIP (`.xlsx`)
+  or valid UTF-8 text with no control bytes except tab and line breaks (`.csv`, student lists only). Old `.xls`, `.docx`
+  renamed to `.xlsx`, images and windows-1258 text are refused with a clear message.
+- **Limits against large and hostile files.** 2 MB per upload (**413** above that); for `.xlsx`
+  at most 100 ZIP entries and 20 MB once unzipped, checked by reading the ZIP before POI opens
+  it, so a zip bomb is stopped early; at most 30 columns, 110 filled rows for a student list (100
+  students per class) and 50 questions per quiz.
+- **Cells are read as text** with `DataFormatter`, so `001` or a date stays what the teacher sees.
+  On export student names are written as text cells, so a name starting with `=` never becomes a
+  formula.
+- **Export streams.** `SXSSFWorkbook` keeps only 100 rows in memory and writes the rest to a
+  temporary file that is deleted afterwards. The data is loaded before the first byte is sent,
+  so an unknown or foreign assignment still gets a normal **404**.
 
 ## Live quiz
 
@@ -680,6 +727,11 @@ does it in the same request; the reminder comes once, not for short assignments 
 everyone submitted, again after the deadline moves, and never when the teacher turned mails
 off. Outbox tests check one send per mail, a failed send retried after its backoff, giving up
 after 5 tries, no mail after a rollback, and that the jobs ran under a ShedLock lock.
+Excel tests read the real templates from `docs/templates`, wrong files (bad rows, a PNG renamed
+to `.xlsx`, `.xls`, `.docx`, windows-1258 CSV, too many rows or columns), files over 2 MB, a
+zip bomb (20 MB of zeros in under 100 KB) and a file with too many ZIP entries; over HTTP they
+check preview vs. save, all-or-nothing, 404 for another teacher, and the exported workbook of
+the assignment flow cell by cell.
 
 The JaCoCo report is written to `backend/target/site/jacoco/index.html`. `mvn verify` fails if
 line coverage of any `service` package drops below 70%.
