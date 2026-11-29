@@ -13,8 +13,9 @@ COPY mvnw pom.xml ./
 RUN chmod +x mvnw && ./mvnw -B -q -s .mvn/mirror-settings.xml dependency:go-offline
 
 COPY src/ src/
-# Tests run in CI (they need Docker for Testcontainers), not inside the image build.
-RUN ./mvnw -B -q -s .mvn/mirror-settings.xml package -DskipTests
+# Tests and Checkstyle run in CI (tests need Docker for Testcontainers), not inside the image
+# build. Checkstyle would also need config/, which is not copied here.
+RUN ./mvnw -B -q -s .mvn/mirror-settings.xml package -DskipTests -Dcheckstyle.skip
 
 # ---- Run stage: JRE only, as a non-root user ----
 FROM eclipse-temurin:26-jre
