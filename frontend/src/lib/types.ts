@@ -21,6 +21,15 @@ export interface ProblemDetail {
   status: number
   detail?: string
   errors?: Record<string, string>
+  /** Only on a refused file import: every wrong row, nothing was saved. */
+  rowErrors?: RowError[]
+}
+
+/** One problem in an imported file; row is the spreadsheet row number the teacher sees. */
+export interface RowError {
+  row: number
+  field: string
+  message: string
 }
 
 export interface Page<T> {
@@ -96,7 +105,22 @@ export interface QuizPayload {
   questions: Omit<Question, 'position'>[]
 }
 
-export type AssignmentStatus = 'draft' | 'published' | 'closed'
+/** POST /api/quizzes/import: the questions found; quizId is null on a dry run. */
+export interface QuizImport {
+  dryRun: boolean
+  title: string
+  questions: QuizPayload['questions']
+  quizId: number | null
+}
+
+/** POST /api/classes/{id}/students/import: students is empty on a dry run. */
+export interface StudentImport {
+  dryRun: boolean
+  names: string[]
+  students: StudentCode[]
+}
+
+export type AssignmentStatus ='draft' | 'published' | 'closed'
 export type RevealPolicy = 'immediate' | 'after_close'
 export type AttemptStatus = 'in_progress' | 'submitted' | 'invalidated'
 

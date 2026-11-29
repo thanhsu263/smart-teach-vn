@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,13 +19,18 @@ import com.smartteach.IntegrationTest;
 import com.smartteach.assignment.service.AttemptRetentionJob;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.EntityManagerFactory;
+import java.io.ByteArrayInputStream;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.stream.IntStream;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
@@ -136,6 +142,26 @@ class AssignmentFlowIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.students[*].score", contains(100, 25, null)));
         // Same number of queries whatever the class size (no N+1).
         assertThat(stats.getPrepareStatementCount()).isLessThanOrEqualTo(5);
+
+        // The same results as an Excel file: one row per student, right or wrong per question.
+        byte[] xlsx = perform(s.teacher, get("/api/assignments/" + s.assignmentId + "/results.xlsx"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, containsString("spreadsheetml")))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString(".xlsx")))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+            Sheet sheet = workbook.getSheet("Kết quả");
+            assertThat(sheet.getRow(1).getCell(1).getStringCellValue()).isEqualTo("An");
+            assertThat(sheet.getRow(1).getCell(3).getNumericCellValue()).isEqualTo(100);
+            assertThat(IntStream.range(6, 10).mapToObj(c -> sheet.getRow(1).getCell(c).getStringCellValue()))
+                    .containsOnly("✓");
+            assertThat(IntStream.range(6, 9).mapToObj(c -> sheet.getRow(2).getCell(c).getStringCellValue()))
+                    .containsExactly("✗", "✓", "✗");
+            assertThat(sheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("Chưa làm");
+            assertThat(workbook.getSheet("Thống kê").getRow(5).getCell(1).getNumericCellValue()).isEqualTo(62.5);
+        }
+        perform(signUpTeacher(), get("/api/assignments/" + s.assignmentId + "/results.xlsx"))
+                .andExpect(status().isNotFound());
 
         perform(s.teacher, get("/api/assignments/" + s.assignmentId))
                 .andExpect(jsonPath("$.questionCount").value(4))

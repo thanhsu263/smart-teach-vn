@@ -2,19 +2,24 @@ package com.smartteach.quiz.controller;
 
 import com.smartteach.common.dto.PageResponse;
 import com.smartteach.common.security.CurrentUser;
+import com.smartteach.quiz.dto.QuizImportResponse;
 import com.smartteach.quiz.dto.QuizRequest;
 import com.smartteach.quiz.dto.QuizResponse;
 import com.smartteach.quiz.dto.QuizSummaryResponse;
+import com.smartteach.quiz.service.QuizImportService;
 import com.smartteach.quiz.service.QuizService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,8 +29,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/quizzes")
@@ -35,6 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class QuizController {
 
     private final QuizService quizService;
+    private final QuizImportService quizImportService;
 
     @GetMapping
     @Operation(summary = "List my quizzes with question counts, most recently updated first")
@@ -48,6 +57,19 @@ public class QuizController {
     @Operation(summary = "Create a quiz with its questions (at most 50 quizzes per teacher)")
     public QuizResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody QuizRequest request) {
         return quizService.create(CurrentUser.id(jwt), request);
+    }
+
+    @PostMapping(path = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Create a quiz from the .xlsx template in docs/templates (at most 2 MB, 50 questions). "
+            + "All or nothing: any wrong row gives 400 with rowErrors. dryRun=true only checks the file (200)")
+    public ResponseEntity<QuizImportResponse> importQuiz(@AuthenticationPrincipal Jwt jwt,
+                                                         @RequestPart("file") MultipartFile file,
+                                                         @RequestParam(required = false) String title,
+                                                         @RequestParam(defaultValue = "false") boolean dryRun)
+            throws IOException {
+        QuizImportResponse result = quizImportService.importFile(
+                CurrentUser.id(jwt), file.getBytes(), title, file.getOriginalFilename(), dryRun);
+        return ResponseEntity.status(dryRun ? HttpStatus.OK : HttpStatus.CREATED).body(result);
     }
 
     @GetMapping("/{id}")

@@ -9,16 +9,22 @@ import com.smartteach.assignment.service.AnalyticsService;
 import com.smartteach.assignment.service.AssignmentDeadlineService;
 import com.smartteach.assignment.service.AssignmentService;
 import com.smartteach.assignment.service.QuestionStatsService;
+import com.smartteach.assignment.service.ResultsExportService;
 import com.smartteach.common.dto.PageResponse;
 import com.smartteach.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -40,10 +46,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Assignments")
 public class AssignmentController {
 
+    private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     private final AssignmentService assignmentService;
     private final AssignmentDeadlineService deadlineService;
     private final AnalyticsService analyticsService;
     private final QuestionStatsService questionStatsService;
+    private final ResultsExportService resultsExportService;
 
     @GetMapping
     @Operation(summary = "List my assignments, newest first, optionally only one class")
@@ -107,5 +116,17 @@ public class AssignmentController {
                     + "tooHard: correct rate below 30%; lowDiscrimination: discrimination below 0.2.")
     public QuestionStatsResponse questionStats(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return questionStatsService.questionStats(CurrentUser.id(jwt), id);
+    }
+
+    @GetMapping(path = "/{id}/results.xlsx", produces = XLSX)
+    @Operation(summary = "Download the results as Excel: one row per student, plus a statistics sheet")
+    public void exportResults(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id, HttpServletResponse response)
+            throws IOException {
+        // Loaded before the first byte is written, so an unknown id still gets a normal 404 body.
+        ResultsExportService.Results results = resultsExportService.load(CurrentUser.id(jwt), id);
+        response.setContentType(XLSX);
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename(results.title() + ".xlsx", StandardCharsets.UTF_8).build().toString());
+        resultsExportService.write(results, response.getOutputStream());
     }
 }
