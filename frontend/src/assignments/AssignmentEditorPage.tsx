@@ -239,6 +239,18 @@ function EditorForm({ assignment }: { assignment?: Assignment }) {
           />
         </div>
 
+        <Field
+          id="timeLimitMinutes"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={300}
+          label="Thời gian làm bài (phút)"
+          hint="Tính từ lúc học sinh bắt đầu; hết giờ bài tự nộp. Để trống: không giới hạn."
+          error={errors.timeLimitMinutes?.message}
+          {...register('timeLimitMinutes')}
+        />
+
         <fieldset className="space-y-2">
           <legend className={`${label} mb-2`}>Cho học sinh xem điểm và đáp án</legend>
           {(['after_close', 'immediate'] as const).map((policy) => (

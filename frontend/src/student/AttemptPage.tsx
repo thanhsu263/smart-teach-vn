@@ -83,14 +83,42 @@ function SheetSkeleton() {
   )
 }
 
+/** Milliseconds left, counted on the server clock: the device clock may be wrong or changed on purpose. */
+function useTimeLeft(view: AttemptView): number | null {
+  const [offset] = useState(() => Date.parse(view.serverTime) - Date.now())
+  const timeUpAt = view.timeUpAt ? Date.parse(view.timeUpAt) : null
+  const [now, setNow] = useState(() => Date.now() + offset)
+  useEffect(() => {
+    if (timeUpAt === null) return
+    const timer = window.setInterval(() => setNow(Date.now() + offset), 1000)
+    return () => clearInterval(timer)
+  }, [timeUpAt, offset])
+  return timeUpAt === null ? null : Math.max(0, timeUpAt - now)
+}
+
+function formatTimeLeft(ms: number): string {
+  const seconds = Math.ceil(ms / 1000)
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+const LOCK_MESSAGES = {
+  closed: 'Bài tập chưa mở hoặc đã đóng nên không lưu được câu trả lời.',
+  time: 'Đã hết giờ làm bài. Bài của em được nộp với các câu đã lưu.',
+} as const
+
 function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (result: AttemptResult) => void }) {
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const [answers, setAnswers] = useState<Answers>(() => view.answers as Answers)
   const [status, setStatus] = useState<Record<number, SaveStatus>>({})
-  const [locked, setLocked] = useState(!view.open)
+  const [lockReason, setLockReason] = useState<keyof typeof LOCK_MESSAGES | null>(view.open ? null : 'closed')
+  const locked = lockReason !== null
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string>()
+  const timeLeft = useTimeLeft(view)
+  const timeUp = timeLeft === 0
+  const timeUpRef = useRef(timeUp)
 
   // Saves of one question run one after another, so an older answer never overwrites a newer one.
   const queues = useRef(new Map<number, Promise<void>>())
@@ -117,7 +145,8 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
         },
         (error: unknown) => {
           if (isLatest()) setStatus((s) => ({ ...s, [position]: 'error' }))
-          if (problemOf(error)?.status === 409) setLocked(true) // closed or past the due date
+          // Closed, past the due date or past the time limit.
+          if (problemOf(error)?.status === 409) setLockReason(timeUpRef.current ? 'time' : 'closed')
         },
       )
     queues.current.set(position, next)
@@ -146,8 +175,10 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
       message: 'Sau khi nộp, em không sửa được câu trả lời nữa.',
       confirmLabel: 'Nộp bài',
     })
-    if (!ok) return
+    if (ok) await sendSubmit()
+  }
 
+  const sendSubmit = async () => {
     setSubmitting(true)
     setSubmitError(undefined)
     // Send text answers that are still waiting for the autosave delay, then wait for every save.
@@ -163,11 +194,34 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
     } catch (error) {
       const problem = problemOf(error)
       setSubmitError(problem?.status === 409 ? 'Bài tập đã đóng, không nộp được nữa.' : 'Không nộp được, hãy thử lại.')
-      if (problem?.status === 409) setLocked(true)
+      if (problem?.status === 409) setLockReason('closed')
     } finally {
       setSubmitting(false)
     }
   }
+
+  // When the countdown reaches 0: stop editing and submit what was saved, without asking. The
+  // server refuses later answers anyway; this only spares the student a confusing error.
+  const autoSubmitted = useRef(false)
+  useEffect(() => {
+    timeUpRef.current = timeUp
+    if (!timeUp || autoSubmitted.current) return
+    autoSubmitted.current = true
+    setLockReason('time')
+    void sendSubmit()
+    // Runs once when time is up; sendSubmit is a new function every render but only reads refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeUp])
+
+  // Leaving the tab is reported for the teacher to see; it never changes the score.
+  useEffect(() => {
+    if (locked) return
+    const onChange = () => {
+      if (document.visibilityState === 'hidden') studentApi.tabLeave(view.attemptId).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [locked, view.attemptId])
 
   const answeredCount = view.questions.filter((q) => answers[q.position] != null).length
 
@@ -180,21 +234,27 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
           {view.dueAt && ` · Hạn nộp ${dateFormat.format(new Date(view.dueAt))}`}
         </p>
         {view.description && <p className="pt-2 whitespace-pre-line text-ink">{view.description}</p>}
+        <p className="pt-2 text-sm text-ink-muted">
+          {view.timeLimitMinutes && `Thời gian làm bài: ${view.timeLimitMinutes} phút. `}
+          Thầy cô sẽ thấy số lần em rời khỏi trang làm bài.
+        </p>
       </header>
 
-      {locked && <FormError message="Bài tập chưa mở hoặc đã đóng nên không lưu được câu trả lời." />}
+      {lockReason && <FormError message={LOCK_MESSAGES[lockReason]} />}
 
       <ol className="space-y-4">
-        {view.questions.map((q) => (
+        {/* Questions come in this attempt's own order; the number is the place shown, not the quiz position. */}
+        {view.questions.map((q, index) => (
           <li key={q.position} className={`${card} space-y-4`}>
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-semibold text-ink">
-                <span className="text-primary">Câu {q.position + 1}.</span> {q.prompt}
+                <span className="text-primary">Câu {index + 1}.</span> {q.prompt}
               </h2>
               <SaveBadge status={status[q.position]} />
             </div>
             <QuestionInput
               question={q}
+              number={index + 1}
               value={answers[q.position] ?? null}
               disabled={locked}
               onChange={(value, delay) => change(q.position, value, delay)}
@@ -213,7 +273,22 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
           câu đã trả lời
           <span className="block text-ink-muted">Câu trả lời được lưu tự động.</span>
         </p>
-        <button type="button" className={button('primary')} disabled={locked || submitting} onClick={() => void submit()}>
+        {timeLeft !== null && (
+          <p
+            role="timer"
+            aria-label="Thời gian còn lại"
+            className={`text-lg font-bold tabular-nums ${timeLeft < 60_000 ? 'text-danger' : 'text-ink'}`}
+          >
+            Còn {formatTimeLeft(timeLeft)}
+          </p>
+        )}
+        {/* After time-up the button stays usable, so a failed automatic submit can be retried. */}
+        <button
+          type="button"
+          className={button('primary')}
+          disabled={lockReason === 'closed' || submitting}
+          onClick={() => void (lockReason === 'time' ? sendSubmit() : submit())}
+        >
           {submitting ? 'Đang nộp…' : 'Nộp bài'}
         </button>
       </div>
@@ -223,11 +298,13 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
 
 function QuestionInput({
   question: q,
+  number,
   value,
   disabled,
   onChange,
 }: {
   question: AttemptView['questions'][number]
+  number: number
   value: AnswerValue | null
   disabled: boolean
   onChange: (value: AnswerValue | null, delay?: number) => void
@@ -235,7 +312,7 @@ function QuestionInput({
   if (q.kind === 'short_text') {
     return (
       <input
-        aria-label={`Trả lời câu ${q.position + 1}`}
+        aria-label={`Trả lời câu ${number}`}
         className={input}
         maxLength={MAX_TEXT_ANSWER}
         disabled={disabled}
@@ -248,17 +325,18 @@ function QuestionInput({
 
   const multi = q.kind === 'multi'
   const chosen = Array.isArray(value) ? value : []
-  const toggle = (index: number) => {
-    const next = chosen.includes(index) ? chosen.filter((i) => i !== index) : [...chosen, index].sort((a, b) => a - b)
+  // Answers hold option ids (the quiz order), not the shuffled place on screen.
+  const toggle = (id: number) => {
+    const next = chosen.includes(id) ? chosen.filter((i) => i !== id) : [...chosen, id].sort((a, b) => a - b)
     onChange(next.length > 0 ? next : null)
   }
 
   return (
     <div className="space-y-2">
       {multi && <p className={muted}>Chọn tất cả đáp án đúng.</p>}
-      {q.options.map((label, index) => (
+      {q.options.map(({ id, label }) => (
         <label
-          key={index}
+          key={id}
           className="flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border border-border px-4 py-2.5 transition-colors hover:bg-page has-checked:border-primary has-checked:bg-primary-tint has-disabled:cursor-not-allowed has-disabled:opacity-60"
         >
           <input
@@ -266,8 +344,8 @@ function QuestionInput({
             name={`q-${q.position}`}
             className="size-5 shrink-0 accent-primary"
             disabled={disabled}
-            checked={multi ? chosen.includes(index) : value === index}
-            onChange={() => (multi ? toggle(index) : onChange(index))}
+            checked={multi ? chosen.includes(id) : value === id}
+            onChange={() => (multi ? toggle(id) : onChange(id))}
           />
           <span className="text-ink">{label}</span>
         </label>
@@ -325,7 +403,7 @@ function ResultView({ id, initial }: { id: number; initial: AttemptResult | null
             </p>
           </div>
           <ol className="space-y-3">
-            {r.questions.map((q) => (
+            {r.questions.map((q, index) => (
               <li
                 key={q.position}
                 className={`flex gap-3 rounded-md border bg-surface p-4 text-sm shadow-card ${
@@ -342,7 +420,7 @@ function ResultView({ id, initial }: { id: number; initial: AttemptResult | null
                 </span>
                 <div className="min-w-0 space-y-1">
                   <p className="font-semibold text-ink">
-                    Câu {q.position + 1}. {q.prompt}
+                    Câu {index + 1}. {q.prompt}
                   </p>
                   <p className={q.correct ? 'text-success' : 'text-danger'}>Em trả lời: {formatAnswer(q)}</p>
                   {!q.correct && <p className="text-ink">Đáp án: {correctAnswer(q)}</p>}

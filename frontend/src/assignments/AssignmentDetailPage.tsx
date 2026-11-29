@@ -128,7 +128,8 @@ function Header({ assignment: a }: { assignment: Assignment }) {
               </span>
             </p>
             <p className="text-sm">
-              Mở {formatDate(a.opensAt, 'ngay')} · Hạn {formatDate(a.dueAt, 'không giới hạn')} · Xem điểm:{' '}
+              Mở {formatDate(a.opensAt, 'ngay')} · Hạn {formatDate(a.dueAt, 'không giới hạn')}
+              {a.timeLimitMinutes && ` · Làm trong ${a.timeLimitMinutes} phút`} · Xem điểm:{' '}
               {REVEAL_LABELS[a.revealPolicy].toLowerCase()}
             </p>
           </div>
@@ -262,6 +263,10 @@ function AnalyticsSection({ id }: { id: number }) {
                   <tr>
                     <th className="px-5 py-2 font-semibold">Họ tên</th>
                     <th className="px-2 py-2 font-semibold">Trạng thái</th>
+                    {/* Only a hint for the teacher: the score is never changed by it. */}
+                    <th className="px-2 py-2 text-right font-semibold" title="Số lần học sinh rời khỏi trang làm bài">
+                      Rời tab
+                    </th>
                     <th className="px-5 py-2 text-right font-semibold">Điểm</th>
                   </tr>
                 </thead>
@@ -271,6 +276,11 @@ function AnalyticsSection({ id }: { id: number }) {
                       <td className="px-5 py-2.5 text-ink">{s.name}</td>
                       <td className="px-2 py-2.5">
                         <span className={badge(progress[s.status].tone)}>{progress[s.status].label}</span>
+                      </td>
+                      <td
+                        className={`px-2 py-2.5 text-right tabular-nums ${s.tabLeaves ? 'font-semibold text-warning' : 'text-ink-muted'}`}
+                      >
+                        {s.tabLeaves ?? '—'}
                       </td>
                       <td className="px-5 py-2.5 text-right font-semibold text-ink">{s.score ?? '—'}</td>
                     </tr>

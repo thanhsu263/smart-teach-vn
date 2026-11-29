@@ -33,6 +33,10 @@ export const studentApi = {
   save: async (id: number, position: number, answer: AnswerValue | null) => {
     await publicApi.put(`/api/public/attempts/${id}/answers/${position}`, { answer }, { headers: headers(id) })
   },
+  /** Fire and forget: a lost report only means one leave fewer in the teacher's count. */
+  tabLeave: async (id: number) => {
+    await publicApi.post(`/api/public/attempts/${id}/tab-leaves`, null, { headers: headers(id) })
+  },
   submit: async (id: number) =>
     (await publicApi.post<AttemptResult>(`/api/public/attempts/${id}/submit`, null, { headers: headers(id) })).data,
   result: async (id: number) =>
