@@ -54,10 +54,14 @@ jobs:
           mkdir "$RUNNER_TEMP/badges"
           cp badges/jacoco.svg "$RUNNER_TEMP/badges/"
           cd "$RUNNER_TEMP/badges"
+          # Vercel deploys every pushed branch and reads vercel.json from its Root Directory
+          # ("frontend"); without this file the badges branch shows up as a failed deployment.
+          mkdir frontend
+          echo '{ "git": { "deploymentEnabled": false } }' > frontend/vercel.json
           git init -q -b badges
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add jacoco.svg
+          git add jacoco.svg frontend/vercel.json
           git commit -q -m "chore: update coverage badge"
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
 
