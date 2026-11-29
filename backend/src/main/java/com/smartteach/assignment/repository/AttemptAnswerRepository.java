@@ -13,6 +13,13 @@ public interface AttemptAnswerRepository extends JpaRepository<AttemptAnswer, Lo
 
     Optional<AttemptAnswer> findByAttemptIdAndPosition(Long attemptId, int position);
 
+    /** Right or wrong per student and question, for the results file. */
+    @Query("""
+            select new com.smartteach.assignment.repository.AnswerMark(a.studentId, aa.position, aa.correct)
+            from AttemptAnswer aa join Attempt a on a.id = aa.attemptId
+            where a.assignmentId = :assignmentId and a.status = :status""")
+    List<AnswerMark> findMarks(Long assignmentId, AttemptStatus status);
+
     /** Per question position: how many submitted attempts answered it, and how many of them correctly. */
     @Query("""
             select new com.smartteach.assignment.repository.PositionStats(

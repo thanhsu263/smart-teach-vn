@@ -2,6 +2,7 @@ package com.smartteach.common.exception;
 
 import com.smartteach.common.logging.RequestIdFilter;
 import com.smartteach.common.ratelimit.RateLimitedException;
+import com.smartteach.common.spreadsheet.ImportFailedException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -78,6 +79,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ValidationFailedException.class)
     ResponseEntity<ProblemDetail> handleValidationFailed(ValidationFailedException ex) {
         return ResponseEntity.badRequest().body(validationProblem(ex.getErrors()));
+    }
+
+    /** An uploaded file with wrong rows: {@code rowErrors} lists row, field and message for each. */
+    @ExceptionHandler(ImportFailedException.class)
+    ResponseEntity<ProblemDetail> handleImportFailed(ImportFailedException ex) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "The file has errors; nothing was saved");
+        problem.setProperty("rowErrors", ex.getErrors());
+        return ResponseEntity.badRequest().body(problem);
     }
 
     /** Errors built by the base class (bad JSON, 405, ...) get the request id here. */

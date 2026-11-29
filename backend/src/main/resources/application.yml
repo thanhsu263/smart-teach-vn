@@ -35,6 +35,11 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  servlet:
+    multipart:
+      # Uploaded .xlsx/.csv files (student lists, quiz questions). Bigger uploads get 413.
+      max-file-size: 2MB
+      max-request-size: 3MB
   data:
     web:
       pageable:

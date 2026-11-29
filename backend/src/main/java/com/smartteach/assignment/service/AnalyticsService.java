@@ -40,7 +40,12 @@ public class AnalyticsService {
     private final QuizSnapshots snapshots;
 
     public AnalyticsResponse analytics(Long ownerId, Long assignmentId) {
-        Assignment assignment = assignmentService.findOwned(ownerId, assignmentId);
+        return analytics(assignmentService.findOwned(ownerId, assignmentId));
+    }
+
+    /** For callers that already loaded (and checked) the assignment, such as the results export. */
+    AnalyticsResponse analytics(Assignment assignment) {
+        Long assignmentId = assignment.getId();
         List<Student> students = studentService.listOfClass(assignment.getClassId());
         // At most one non-invalidated attempt per student (see AttemptService.start).
         Map<Long, Attempt> attempts = attemptRepository
