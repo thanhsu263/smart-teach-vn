@@ -102,10 +102,11 @@ class GradingTest {
         for (int i = 0; i < correct.length; i++) {
             options.add(new OptionResponse("Option " + i, correct[i]));
         }
-        return new QuestionResponse(0, kind, "?", 20, false, options, List.of());
+        return new QuestionResponse(0, kind, "?", 20, false, options, List.of(), List.of());
     }
 
     private static QuestionResponse text(boolean ignoreDiacritics, String... accepted) {
-        return new QuestionResponse(0, QuestionKind.SHORT_TEXT, "?", 20, ignoreDiacritics, List.of(), List.of(accepted));
+        return new QuestionResponse(0, QuestionKind.SHORT_TEXT, "?", 20, ignoreDiacritics, List.of(),
+                List.of(accepted), List.of());
     }
 }

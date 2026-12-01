@@ -163,7 +163,7 @@ public class DemoData {
     }
 
     private static QuizRequest geographyQuiz() {
-        return new QuizRequest("Địa lý Việt Nam – Bài 1", List.of(
+        return tagged(List.of("địa lý", "lớp 10"), "Địa lý Việt Nam – Bài 1", List.of(
                 single("Thủ đô của Việt Nam là thành phố nào?", 0, "Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Huế"),
                 trueFalse("Việt Nam có đường bờ biển dài hơn 3.000 km.", true),
                 multi("Những tỉnh, thành phố nào giáp biển?", List.of(0, 2, 3),
@@ -173,7 +173,7 @@ public class DemoData {
     }
 
     private static QuizRequest historyQuiz() {
-        return new QuizRequest("Lịch sử 11 – Kiểm tra 15 phút", List.of(
+        return tagged(List.of("lịch sử", "lớp 11"), "Lịch sử 11 – Kiểm tra 15 phút", List.of(
                 single("Cách mạng tháng Tám thành công vào năm nào?", 2, "1930", "1941", "1945", "1954"),
                 trueFalse("Chiến dịch Điện Biên Phủ kết thúc vào năm 1954.", true),
                 text("Ai đọc bản Tuyên ngôn Độc lập ngày 2/9/1945?", "Hồ Chí Minh", "Bác Hồ"),
@@ -183,10 +183,18 @@ public class DemoData {
     }
 
     private static QuizRequest mathQuiz() {
-        return new QuizRequest("Toán 10 – Mệnh đề", List.of(
+        return tagged(List.of("toán", "lớp 10"), "Toán 10 – Mệnh đề", List.of(
                 trueFalse("“Số 2 là số nguyên tố” là một mệnh đề đúng.", true),
                 single("Phủ định của mệnh đề “x > 3” là?", 0, "x ≤ 3", "x < 3", "x ≥ 3", "x = 3"),
                 text("2 mũ 5 bằng bao nhiêu?", "32")));
+    }
+
+    /** Gives every question the same tags, so the demo question bank has something to filter by. */
+    private static QuizRequest tagged(List<String> tags, String title, List<QuestionRequest> questions) {
+        return new QuizRequest(title, questions.stream()
+                .map(q -> new QuestionRequest(q.kind(), q.prompt(), q.timeLimitSeconds(), q.ignoreDiacritics(),
+                        q.options(), q.acceptedAnswers(), tags))
+                .toList());
     }
 
     private static QuestionRequest single(String prompt, int correct, String... labels) {
@@ -202,7 +210,7 @@ public class DemoData {
     }
 
     private static QuestionRequest text(String prompt, String... accepted) {
-        return new QuestionRequest(QuestionKind.SHORT_TEXT, prompt, 30, true, null, List.of(accepted));
+        return new QuestionRequest(QuestionKind.SHORT_TEXT, prompt, 30, true, null, List.of(accepted), null);
     }
 
     private static QuestionRequest question(QuestionKind kind, String prompt, List<Integer> correct, String... labels) {
@@ -210,6 +218,6 @@ public class DemoData {
         for (int i = 0; i < labels.length; i++) {
             options.add(new OptionRequest(labels[i], correct.contains(i)));
         }
-        return new QuestionRequest(kind, prompt, 20, false, options, null);
+        return new QuestionRequest(kind, prompt, 20, false, options, null, null);
     }
 }

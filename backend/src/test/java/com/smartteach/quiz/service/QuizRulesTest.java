@@ -36,7 +36,7 @@ class QuizRulesTest {
     @ValueSource(ints = {0, 5, 45, 120})
     void timeLimitMustBeOneOfTheAllowedValues(int seconds) {
         QuestionRequest question = new QuestionRequest(QuestionKind.SINGLE, "Câu hỏi", seconds, false,
-                List.of(opt("A", true), opt("B", false)), null);
+                List.of(opt("A", true), opt("B", false)), null, null);
 
         assertThat(check(question)).containsOnlyKeys("questions[0].timeLimitSeconds");
     }
@@ -44,7 +44,7 @@ class QuizRulesTest {
     @Test
     void missingTimeLimitDefaultsTo20Seconds() {
         QuestionRequest question = new QuestionRequest(QuestionKind.SINGLE, "Câu hỏi", null, false,
-                List.of(opt("A", true), opt("B", false)), null);
+                List.of(opt("A", true), opt("B", false)), null, null);
 
         assertThat(question.timeLimitSeconds()).isEqualTo(20);
         assertThat(check(question)).isEmpty();
@@ -77,7 +77,7 @@ class QuizRulesTest {
         @Test
         void cannotHaveAcceptedAnswersOrIgnoreDiacritics() {
             QuestionRequest question = new QuestionRequest(QuestionKind.SINGLE, "Câu hỏi", 20, true,
-                    List.of(opt("A", true), opt("B", false)), List.of("A"));
+                    List.of(opt("A", true), opt("B", false)), List.of("A"), null);
 
             assertThat(check(question)).containsOnlyKeys(ANSWERS, "questions[0].ignoreDiacritics");
         }
@@ -142,7 +142,7 @@ class QuizRulesTest {
         @Test
         void cannotHaveOptions() {
             QuestionRequest question = new QuestionRequest(QuestionKind.SHORT_TEXT, "Thủ đô?", 30, true,
-                    List.of(opt("A", true)), List.of("Hà Nội"));
+                    List.of(opt("A", true)), List.of("Hà Nội"), null);
 
             assertThat(check(question)).containsOnlyKeys(OPTIONS);
         }
@@ -155,11 +155,11 @@ class QuizRulesTest {
     }
 
     private static QuestionRequest choice(QuestionKind kind, OptionRequest... options) {
-        return new QuestionRequest(kind, "Câu hỏi", 20, false, List.of(options), null);
+        return new QuestionRequest(kind, "Câu hỏi", 20, false, List.of(options), null, null);
     }
 
     private static QuestionRequest text(List<String> answers) {
-        return new QuestionRequest(QuestionKind.SHORT_TEXT, "Thủ đô của Việt Nam?", 30, true, null, answers);
+        return new QuestionRequest(QuestionKind.SHORT_TEXT, "Thủ đô của Việt Nam?", 30, true, null, answers, null);
     }
 
     private static OptionRequest opt(String label, boolean correct) {

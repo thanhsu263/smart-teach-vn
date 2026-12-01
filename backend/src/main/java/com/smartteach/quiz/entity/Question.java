@@ -14,6 +14,8 @@ import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "questions")
@@ -43,6 +45,11 @@ public class Question {
     @Column(name = "ignore_diacritics", nullable = false)
     private boolean ignoreDiacritics;
 
+    /** Normalized lowercase labels (see {@code Tags}); a PostgreSQL array with a GIN index. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(nullable = false, columnDefinition = "varchar(30)[]")
+    private List<String> tags = new ArrayList<>();
+
     // PERSIST only: questions are deleted in bulk and the database cascades to these rows.
     @OneToMany(mappedBy = "question", cascade = CascadeType.PERSIST)
     @OrderBy("position")
@@ -53,13 +60,14 @@ public class Question {
     private List<AcceptedAnswer> acceptedAnswers = new ArrayList<>();
 
     public Question(Long quizId, int position, QuestionKind kind, String prompt, int timeLimitSeconds,
-                    boolean ignoreDiacritics) {
+                    boolean ignoreDiacritics, List<String> tags) {
         this.quizId = quizId;
         this.position = position;
         this.kind = kind;
         this.prompt = prompt;
         this.timeLimitSeconds = timeLimitSeconds;
         this.ignoreDiacritics = ignoreDiacritics;
+        this.tags = new ArrayList<>(tags);
     }
 
     public void addOption(String label, boolean correct) {

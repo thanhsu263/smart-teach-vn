@@ -74,6 +74,6 @@ class AttemptOrderTest {
         List<OptionResponse> options = IntStream.range(0, 4)
                 .mapToObj(i -> new OptionResponse("Q" + position + "-" + i, i == 0))
                 .toList();
-        return new QuestionResponse(position, kind, "Câu " + position, 30, false, options, List.of());
+        return new QuestionResponse(position, kind, "Câu " + position, 30, false, options, List.of(), List.of());
     }
 }

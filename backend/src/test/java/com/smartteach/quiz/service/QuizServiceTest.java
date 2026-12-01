@@ -67,9 +67,10 @@ class QuizServiceTest {
 
         QuizResponse response = service.create(OWNER, new QuizRequest("  Địa lý  ", List.of(
                 new QuestionRequest(QuestionKind.SINGLE, " Thủ đô? ", null, false,
-                        List.of(new OptionRequest(" Hà Nội ", true), new OptionRequest("Huế", false)), null),
+                        List.of(new OptionRequest(" Hà Nội ", true), new OptionRequest("Huế", false)), null,
+                        List.of(" Toán ", "toán", "LỚP  10")),
                 new QuestionRequest(QuestionKind.SHORT_TEXT, "Sông dài nhất?", 30, true, null,
-                        List.of(" Mê Kông ")))));
+                        List.of(" Mê Kông "), null))));
 
         assertThat(response.title()).isEqualTo("Địa lý");
         assertThat(response.createdAt()).isEqualTo(NOW);
@@ -78,6 +79,8 @@ class QuizServiceTest {
         assertThat(response.questions().getFirst().timeLimitSeconds()).isEqualTo(20);
         assertThat(response.questions().getFirst().options()).extracting("label").containsExactly("Hà Nội", "Huế");
         assertThat(response.questions().getLast().acceptedAnswers()).containsExactly("Mê Kông");
+        assertThat(response.questions().getFirst().tags()).containsExactly("toán", "lớp 10");
+        assertThat(response.questions().getLast().tags()).isEmpty();
     }
 
     @Test
@@ -93,7 +96,7 @@ class QuizServiceTest {
     @Test
     void invalidQuizIsRejectedBeforeTouchingTheDatabase() {
         QuizRequest request = new QuizRequest("Quiz", List.of(new QuestionRequest(QuestionKind.SINGLE, "Câu?", 20,
-                false, List.of(new OptionRequest("A", false), new OptionRequest("B", false)), null)));
+                false, List.of(new OptionRequest("A", false), new OptionRequest("B", false)), null, null)));
 
         assertThatThrownBy(() -> service.update(OWNER, QUIZ_ID, request))
                 .isInstanceOfSatisfying(ValidationFailedException.class,
@@ -109,7 +112,7 @@ class QuizServiceTest {
 
         QuizResponse response = service.update(OWNER, QUIZ_ID, new QuizRequest("Mới", List.of(
                 new QuestionRequest(QuestionKind.TRUE_FALSE, "Trái đất tròn?", 10, false,
-                        List.of(new OptionRequest("Đúng", true), new OptionRequest("Sai", false)), null))));
+                        List.of(new OptionRequest("Đúng", true), new OptionRequest("Sai", false)), null, null))));
 
         InOrder order = inOrder(questionRepository);
         order.verify(questionRepository).deleteByQuizId(QUIZ_ID);
@@ -142,7 +145,7 @@ class QuizServiceTest {
     @Test
     void duplicateCopiesEveryQuestionUnderANewTitle() {
         Quiz source = withId(new Quiz(OWNER, "Địa lý", CREATED));
-        Question question = new Question(QUIZ_ID, 0, QuestionKind.MULTI, "Chọn số chẵn", 60, false);
+        Question question = new Question(QUIZ_ID, 0, QuestionKind.MULTI, "Chọn số chẵn", 60, false, List.of("số học"));
         question.addOption("2", true);
         question.addOption("3", false);
         question.addOption("4", true);
@@ -157,6 +160,7 @@ class QuizServiceTest {
         assertThat(copy.questions()).singleElement().satisfies(q -> {
             assertThat(q.kind()).isEqualTo(QuestionKind.MULTI);
             assertThat(q.timeLimitSeconds()).isEqualTo(60);
+            assertThat(q.tags()).containsExactly("số học");
             assertThat(q.options()).extracting("label", "correct")
                     .containsExactly(
                             tuple("2", true),
