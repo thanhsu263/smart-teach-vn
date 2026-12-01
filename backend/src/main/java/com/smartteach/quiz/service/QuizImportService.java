@@ -148,7 +148,7 @@ public class QuizImportService {
         if (errors.size() > errorsBefore) {
             return null;
         }
-        return new QuestionRequest(kind, row.cell(PROMPT), time, YES.contains(ignore), options, accepted);
+        return new QuestionRequest(kind, row.cell(PROMPT), time, YES.contains(ignore), options, accepted, null);
     }
 
     /** "A", "a, c" or "B;D" -> answer indexes. */

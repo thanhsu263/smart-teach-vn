@@ -24,12 +24,12 @@ class LiveRoomTest {
     /** Q0: single (A correct), 20 s. Q1: multi (0 and 2 correct), 30 s. Q2: short text, 10 s. */
     private static final List<QuestionResponse> QUESTIONS = List.of(
             new QuestionResponse(0, QuestionKind.SINGLE, "Thủ đô?", 20, false,
-                    List.of(new OptionResponse("Hà Nội", true), new OptionResponse("Huế", false)), List.of()),
+                    List.of(new OptionResponse("Hà Nội", true), new OptionResponse("Huế", false)), List.of(), List.of()),
             new QuestionResponse(1, QuestionKind.MULTI, "Giáp biển?", 30, false,
                     List.of(new OptionResponse("Đà Nẵng", true), new OptionResponse("Gia Lai", false),
-                            new OptionResponse("Khánh Hoà", true)), List.of()),
+                            new OptionResponse("Khánh Hoà", true)), List.of(), List.of()),
             new QuestionResponse(2, QuestionKind.SHORT_TEXT, "Đỉnh núi cao nhất?", 10, true,
-                    List.of(), List.of("Phan Xi Păng")));
+                    List.of(), List.of("Phan Xi Păng"), List.of()));
 
     private final LiveRoom room = new LiveRoom("123456", 7L, "Địa lý", QUESTIONS, T0);
 

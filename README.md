@@ -86,6 +86,9 @@ Lighthouse (production build, simulated mobile throttling, median of 3 runs):
 - **Classes and students:** add many students at once; each gets a one-time-shown access code.
 - **Quizzes:** four question kinds (single, multiple, true/false, short text with
   accent-insensitive matching), validated per kind, duplicate a quiz.
+- **Question bank:** tag questions and search all of your quizzes, typed with or without
+  diacritics (PostgreSQL full-text search with `unaccent`), then add a copy to the quiz being
+  edited, see [Question bank](#question-bank).
 - **Assignments:** publish freezes a snapshot of the quiz, students take it with their code,
   answers autosave, grading happens on the server, results are revealed immediately or after
   closing, per-question analytics.
@@ -375,6 +378,44 @@ Design notes:
 - **Deleting a quiz keeps assignments.** An assignment stores a JSON snapshot of the quiz when
   it is published, so deleting the quiz only clears `assignments.quiz_id`
   (`ON DELETE SET NULL`).
+
+### Question bank
+
+Every question can have up to 5 tags of up to 30 characters. Tags are stored trimmed and in
+lowercase, so "Hình  Học" and "hình học" are one tag. The bank is every question in the
+teacher's own quizzes; in the quiz editor, **Thêm từ ngân hàng** opens a search dialog.
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/question-bank?q=&kind=&tag=&page=0&size=10` | Search my questions; every filter is optional |
+| `GET /api/question-bank/tags` | My 50 most used tags with their question counts |
+
+Design notes:
+
+- **Add = copy.** Adding a question copies it into the quiz being edited, and it is saved with
+  that quiz. Editing it later never changes the quiz it came from, and deleting that quiz does
+  not break this one. There is no shared question table to keep in sync.
+- **Search without diacritics.** `questions.search_vector` is a generated column,
+  `to_tsvector('simple', immutable_unaccent(prompt))`, with a GIN index. `unaccent` turns
+  "phương trình" into "phuong trinh", so both spellings match. The `simple` configuration keeps
+  words as they are: PostgreSQL has no Vietnamese dictionary, and Vietnamese words do not change
+  form. A generated column needs an `IMMUTABLE` expression, and `unaccent()` is only `STABLE`
+  (it finds its dictionary through `search_path`), so V8 wraps it in a function that names the
+  dictionary.
+- **Results while typing.** Each word becomes a prefix: "ĐẠO H" is searched as
+  `'dao':* & 'h':*` and finds "Đạo hàm". The words are split in SQL after `unaccent()`, keeping
+  only letters and digits, because `unaccent` maps some characters to punctuation (`ʼ` → `'`)
+  that would break the `tsquery` syntax. Text with no letters finds nothing instead of
+  returning an error.
+- **Order.** Best match first (`ts_rank`), then the most recently edited quiz, each quiz in its
+  own question order. Ordering by `questions.id` was about 50 times slower for a teacher who signed up
+  early, see [Question bank search](#question-bank-search-explain-analyze).
+- **Tags** are a `VARCHAR(30)[]` column filtered with `@>` (contains). A separate tags table
+  would need a join and its own clean-up for at most 5 short labels per question.
+- **3 queries per page.** One native query (`NamedParameterJdbcTemplate`, because the
+  `WHERE` clause depends on the filters) returns the ids of the page. Then the questions with
+  their options, the accepted answers and the quiz titles are loaded by id. The count query
+  is skipped when the page is not full.
 
 ## Assignments
 
@@ -818,6 +859,39 @@ Without the foreign-key index every query is a parallel sequential scan of all 2
 attempts and grows with the table; with it, each is an index scan plus a nested loop over the
 unique `(attempt_id, position)` index of the answers. A composite index on
 `(assignment_id, status) INCLUDE (score)` saved at most 0.03 ms, so it was not added.
+
+### Question bank search (`EXPLAIN ANALYZE`)
+
+Measured on 2026-12-01 on the same laptop.
+[docs/perf/question-bank-seed.sql](docs/perf/question-bank-seed.sql) fills an empty database
+with one teacher at the limit (50 quizzes × 50 questions = 2,500) and 2,000 others with 100
+questions each, 202,500 questions in all.
+[docs/perf/question-bank-explain.sql](docs/perf/question-bank-explain.sql) runs the queries of
+`QuestionSearchRepository` for the teacher at the limit, and drops each index inside a
+transaction that is rolled back. Median execution time of 7 warm runs:
+
+| Query | Before | After |
+|---|---|---|
+| One teacher, text "phuong trinh": `tsvector` computed per row → stored generated column | 19.5 ms | 1.3 ms |
+| One teacher, no filter: `ORDER BY q.id DESC` → quiz order | 56.7 ms | 1.2 ms |
+| One teacher, text "phuong trinh": without → with the GIN index on `search_vector` | 0.8 ms | 1.3 ms |
+| One teacher, tag "lớp 10": without → with the GIN index on `tags` | 1.2 ms | 1.2 ms |
+| All 202,500 questions, "tich phan logarit" (1,887 rows): without → with the GIN index | 13.4 ms | 12.8 ms |
+| All questions, tag "lớp 10" (67,500 rows): without → with the GIN index | 18.3 ms | 23.9 ms |
+
+What the plans show:
+
+- **Two changes mattered**, and neither was an index. Computing `to_tsvector(unaccent(...))`
+  for every row costs 15 times more than reading the stored column. With `ORDER BY q.id DESC
+  LIMIT 10`, PostgreSQL walked the primary key backwards through all 200,000 questions until it
+  found this teacher's, which are the oldest. The quiz order starts from the
+  `(owner_id, updated_at)` index of `quizzes` instead.
+- **The GIN indexes are not used by the teacher's own search.** The `owner_id` index already
+  narrows the search to 2,500 rows (the quiz limits cap it there), and filtering those is
+  cheaper than reading the index. Over the whole table the planner does use them, but with
+  prefix queries over short school terms and 3 parallel workers, a sequential scan of 200,000
+  short rows is just as fast. They are kept for searches that are not limited to one teacher
+  (for example a shared school bank); at this size they cost little on insert.
 
 ### Load tests (Gatling)
 

@@ -125,7 +125,7 @@ public class QuizService {
         for (int i = 0; i < requests.size(); i++) {
             QuestionRequest request = requests.get(i);
             Question question = new Question(quiz.getId(), i, request.kind(), request.prompt().strip(),
-                    request.timeLimitSeconds(), request.ignoreDiacritics());
+                    request.timeLimitSeconds(), request.ignoreDiacritics(), Tags.normalize(request.tags()));
             for (OptionRequest option : request.options()) {
                 question.addOption(option.label().strip(), option.correct());
             }

@@ -225,6 +225,6 @@ class AssignmentServiceTest {
 
     private static QuestionResponse question() {
         return new QuestionResponse(0, QuestionKind.SINGLE, "Thủ đô của Việt Nam?", 20, false,
-                List.of(new OptionResponse("Hà Nội", true), new OptionResponse("Huế", false)), List.of());
+                List.of(new OptionResponse("Hà Nội", true), new OptionResponse("Huế", false)), List.of(), List.of());
     }
 }

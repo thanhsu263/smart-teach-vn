@@ -1,6 +1,6 @@
 import { api } from '../lib/api'
 import { fileForm } from '../lib/files'
-import type { Page, Quiz, QuizImport, QuizPayload, QuizSummary } from '../lib/types'
+import type { BankQuestion, Page, QuestionKind, Quiz, QuizImport, QuizPayload, QuizSummary, TagCount } from '../lib/types'
 
 export const PAGE_SIZE = 12
 
@@ -9,6 +9,32 @@ export const quizKeys = {
   lists: ['quizzes', 'list'] as const,
   list: (page: number) => ['quizzes', 'list', page] as const,
   detail: (id: number) => ['quizzes', 'detail', id] as const,
+}
+
+export interface BankFilter {
+  q: string
+  kind: QuestionKind | ''
+  tag: string
+  page: number
+}
+
+export const BANK_PAGE_SIZE = 8
+
+export const bankKeys = {
+  all: ['quizzes', 'bank'] as const,
+  search: (filter: BankFilter) => ['quizzes', 'bank', filter] as const,
+  tags: ['quizzes', 'bank', 'tags'] as const,
+}
+
+export const questionBankApi = {
+  /** Empty filters are left out of the URL. */
+  search: async ({ q, kind, tag, page }: BankFilter) =>
+    (
+      await api.get<Page<BankQuestion>>('/api/question-bank', {
+        params: { q: q || undefined, kind: kind || undefined, tag: tag || undefined, page, size: BANK_PAGE_SIZE },
+      })
+    ).data,
+  tags: async () => (await api.get<TagCount[]>('/api/question-bank/tags')).data,
 }
 
 export const quizApi = {

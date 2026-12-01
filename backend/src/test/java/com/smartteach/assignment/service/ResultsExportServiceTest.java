@@ -88,7 +88,7 @@ class ResultsExportServiceTest {
     }
 
     private static QuestionResponse question(int position, String prompt) {
-        return new QuestionResponse(position, QuestionKind.SINGLE, prompt, 20, false, List.of(), List.of());
+        return new QuestionResponse(position, QuestionKind.SINGLE, prompt, 20, false, List.of(), List.of(), List.of());
     }
 
     /** The texts of the row; a number cell becomes "". */
