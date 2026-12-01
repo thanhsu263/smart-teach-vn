@@ -28,29 +28,25 @@ feel free to change anything.
 
 ## Screenshots
 
-| Assignment analytics | Quiz editor |
-|---|---|
-| ![Assignment analytics](docs/screenshots/assignment-analytics.png) | ![Quiz editor](docs/screenshots/quiz-editor.png) |
+Teacher pages on a laptop (1280×800):
 
-| Class and student codes | Assignments |
-|---|---|
-| ![Class detail](docs/screenshots/class-detail.png) | ![Assignments](docs/screenshots/assignments.png) |
+<table>
+  <tr><th>Assignment analytics</th><th>Quiz editor</th></tr>
+  <tr><td><img src="docs/screenshots/assignment-analytics.png" alt="Assignment analytics" width="390"></td><td><img src="docs/screenshots/quiz-editor.png" alt="Quiz editor" width="390"></td></tr>
+  <tr><th>Class and student codes</th><th>Assignments</th></tr>
+  <tr><td><img src="docs/screenshots/class-detail.png" alt="Class and student codes" width="390"></td><td><img src="docs/screenshots/assignments.png" alt="Assignments" width="390"></td></tr>
+  <tr><th>Live quiz: lobby (teacher)</th><th>Live quiz: answers revealed (teacher)</th></tr>
+  <tr><td><img src="docs/screenshots/live-host-lobby.png" alt="Live quiz: lobby (teacher)" width="390"></td><td><img src="docs/screenshots/live-host-reveal.png" alt="Live quiz: answers revealed (teacher)" width="390"></td></tr>
+</table>
 
-| Student answering | Student result |
-|---|---|
-| ![Student attempt](docs/screenshots/student-attempt.png) | ![Student result](docs/screenshots/student-result.png) |
+Student pages and the phone layout (375×812):
 
-| Live quiz: lobby (teacher) | Live quiz: answers revealed (teacher) |
-|---|---|
-| ![Live lobby](docs/screenshots/live-host-lobby.png) | ![Live reveal](docs/screenshots/live-host-reveal.png) |
-
-| Live quiz: student answering | Live quiz: student after the reveal |
-|---|---|
-| ![Live player question](docs/screenshots/live-player-question.png) | ![Live player reveal](docs/screenshots/live-player-reveal.png) |
-
-| Login with the demo button (phone) | Navigation drawer (phone) |
-|---|---|
-| ![Login on a phone](docs/screenshots/login-mobile.png) | ![Mobile menu](docs/screenshots/mobile-menu.png) |
+<table>
+  <tr><th>Student answering</th><th>Student result</th><th>Login with the demo button</th></tr>
+  <tr><td><img src="docs/screenshots/student-attempt.png" alt="Student answering" width="250"></td><td><img src="docs/screenshots/student-result.png" alt="Student result" width="250"></td><td><img src="docs/screenshots/login-mobile.png" alt="Login with the demo button" width="250"></td></tr>
+  <tr><th>Live quiz: student answering</th><th>Live quiz: student after the reveal</th><th>Navigation drawer</th></tr>
+  <tr><td><img src="docs/screenshots/live-player-question.png" alt="Live quiz: student answering" width="250"></td><td><img src="docs/screenshots/live-player-reveal.png" alt="Live quiz: student after the reveal" width="250"></td><td><img src="docs/screenshots/mobile-menu.png" alt="Navigation drawer" width="250"></td></tr>
+</table>
 
 ## UI
 
