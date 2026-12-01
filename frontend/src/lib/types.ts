@@ -87,6 +87,7 @@ export interface Question {
   ignoreDiacritics: boolean
   options: QuizOption[]
   acceptedAnswers: string[]
+  tags: string[]
 }
 
 export interface Quiz {
@@ -97,6 +98,19 @@ export interface Quiz {
   createdAt: string
   updatedAt: string
   questions: Question[]
+}
+
+/** GET /api/question-bank: a question of one of my quizzes, to copy into another. */
+export interface BankQuestion {
+  id: number
+  quizId: number
+  quizTitle: string
+  question: Question
+}
+
+export interface TagCount {
+  tag: string
+  questionCount: number
 }
 
 /** Body of POST/PUT /api/quizzes. Positions come from the array order. */

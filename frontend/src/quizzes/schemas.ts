@@ -7,6 +7,8 @@ export const MAX_QUESTIONS = 50
 export const MAX_OPTIONS = 6
 export const MAX_ANSWERS = 10
 export const TIME_LIMITS = [10, 20, 30, 60, 90] as const
+export const MAX_TAGS = 5
+export const MAX_TAG_LENGTH = 30
 
 export const KIND_LABELS: Record<QuestionKind, string> = {
   single: 'Một đáp án',
@@ -26,6 +28,7 @@ const questionSchema = z
     options: z.array(optionSchema),
     // Objects, not strings: useFieldArray needs an object per row.
     acceptedAnswers: z.array(z.object({ value: z.string() })),
+    tags: z.array(z.string()).max(MAX_TAGS, `Tối đa ${MAX_TAGS} tag`),
   })
   .superRefine((q, ctx) => {
     const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message })
@@ -82,20 +85,30 @@ export const newQuestion = (): QuestionForm => ({
   ignoreDiacritics: false,
   options: emptyOptions(),
   acceptedAnswers: [],
+  tags: [],
 })
+
+/** Same as Tags.normalize on the backend: "  Hình  Học " and "hình học" are one tag. */
+export const normalizeTag = (tag: string) => tag.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/** A question from the bank, ready to append to the form: a copy, so editing it changes only this quiz. */
+export function questionToForm(q: Question): QuestionForm {
+  return {
+    kind: q.kind,
+    prompt: q.prompt,
+    timeLimitSeconds: q.timeLimitSeconds,
+    ignoreDiacritics: q.ignoreDiacritics,
+    options: q.options.map((o) => ({ ...o })),
+    acceptedAnswers: q.acceptedAnswers.map((value) => ({ value })),
+    tags: [...(q.tags ?? [])],
+  }
+}
 
 export function toForm(quiz?: Quiz): QuizForm {
   if (!quiz) return { title: '', questions: [newQuestion()] }
   return {
     title: quiz.title,
-    questions: quiz.questions.map((q) => ({
-      kind: q.kind,
-      prompt: q.prompt,
-      timeLimitSeconds: q.timeLimitSeconds,
-      ignoreDiacritics: q.ignoreDiacritics,
-      options: q.options,
-      acceptedAnswers: q.acceptedAnswers.map((value) => ({ value })),
-    })),
+    questions: quiz.questions.map(questionToForm),
   }
 }
 
@@ -112,6 +125,7 @@ export function toPayload(form: QuizForm): QuizPayload {
         ignoreDiacritics: text && q.ignoreDiacritics,
         options: text ? [] : q.options.map((o) => ({ label: o.label.trim(), correct: o.correct })),
         acceptedAnswers: text ? q.acceptedAnswers.map((a) => a.value.trim()) : [],
+        tags: q.tags,
       }
     }),
   }
