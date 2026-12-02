@@ -2,7 +2,7 @@
 
 Two Gatling simulations (Java DSL) that run against a running backend. They are a separate
 Maven project, so the backend build and CI do not depend on them. The results and the machine
-they were measured on are in the main [README](../README.md#performance).
+they were measured on are in [docs/testing.md](../docs/testing.md#performance).
 
 | Simulation | What it does |
 |---|---|
