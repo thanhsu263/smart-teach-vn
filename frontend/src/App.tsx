@@ -15,6 +15,7 @@ const pages = {
   classes: () => import('./classes/ClassesPage').then((m) => ({ Component: m.ClassesPage })),
   classDetail: () => import('./classes/ClassDetailPage').then((m) => ({ Component: m.ClassDetailPage })),
   quizzes: () => import('./quizzes/QuizzesPage').then((m) => ({ Component: m.QuizzesPage })),
+  aiGenerate: () => import('./ai/AiGeneratePage').then((m) => ({ Component: m.AiGeneratePage })),
   quizEditor: () => import('./quizzes/QuizEditorPage').then((m) => ({ Component: m.QuizEditorPage })),
   assignments: () => import('./assignments/AssignmentsPage').then((m) => ({ Component: m.AssignmentsPage })),
   assignmentEditor: () =>
@@ -52,6 +53,7 @@ const router = createBrowserRouter([
               { path: '/classes/:id', lazy: pages.classDetail },
               { path: '/quizzes', lazy: pages.quizzes },
               { path: '/quizzes/new', lazy: pages.quizEditor },
+              { path: '/quizzes/ai', lazy: pages.aiGenerate },
               { path: '/quizzes/:id', lazy: pages.quizEditor },
               { path: '/assignments', lazy: pages.assignments },
               { path: '/assignments/new', lazy: pages.assignmentEditor },

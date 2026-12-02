@@ -10,7 +10,7 @@ import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, Skeleton } from '../components/states'
 import { badge, button, card, input, link, select, textarea } from '../components/ui'
 import { isModifiedElsewhere, problemOf } from '../lib/api'
-import type { QuestionKind, Quiz } from '../lib/types'
+import type { QuestionKind, Quiz, QuizPayload } from '../lib/types'
 import { bankKeys, quizApi, quizKeys } from './api'
 import { QuestionBankDialog } from './QuestionBankDialog'
 import {
@@ -88,6 +88,12 @@ function QuizEditor({ quiz }: { quiz?: Quiz }) {
   const [bankOpen, setBankOpen] = useState(false)
 
   useUnsavedChangesWarning(formState.isDirty, leaving)
+
+  // AI drafts arrive unsaved: put them in the form as edits, so leaving without saving still warns.
+  const draft = quiz ? undefined : (location.state?.draft as QuizPayload | undefined)
+  useEffect(() => {
+    if (draft) reset({ title: draft.title, questions: draft.questions.map(questionToForm) }, { keepDefaultValues: true })
+  }, [draft, reset])
 
   const save = useMutation({
     mutationFn: (values: QuizForm) =>

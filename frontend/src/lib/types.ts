@@ -377,3 +377,31 @@ export interface KeepAliveStatus {
   lastPingAt: string | null
   lastPingOk: boolean | null
 }
+
+export type GenerationStatus = 'queued' | 'running' | 'done' | 'failed'
+
+/** A draft the AI wrote that failed the same checks as a teacher's own question. */
+export interface RejectedQuestion {
+  index: number
+  prompt: string | null
+  reasons: string[]
+}
+
+/** GET /api/ai/generations/{id}: drafts only; nothing is saved until the teacher saves a quiz. */
+export interface Generation {
+  id: number
+  status: GenerationStatus
+  sourceKind: 'text' | 'pdf'
+  questionCount: number
+  questions: QuizPayload['questions']
+  rejected: RejectedQuestion[]
+  error: string | null
+  createdAt: string
+  finishedAt: string | null
+}
+
+export interface AiQuota {
+  enabled: boolean
+  used: number
+  limit: number
+}

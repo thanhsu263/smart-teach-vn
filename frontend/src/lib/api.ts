@@ -14,6 +14,9 @@ export function setAccessToken(token: string | null) {
   accessToken = token
 }
 
+/** For requests axios cannot make, like reading a server-sent event stream with fetch. */
+export const getAccessToken = () => accessToken
+
 export function setSessionExpiredHandler(handler: (() => void) | null) {
   onSessionExpired = handler
 }
