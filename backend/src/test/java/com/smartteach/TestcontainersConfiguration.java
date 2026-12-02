@@ -1,5 +1,6 @@
 package com.smartteach;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -9,8 +10,8 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Real PostgreSQL and a real S3-compatible store (RustFS) for integration tests, the same images
- * as docker-compose.
+ * Real PostgreSQL, Redis and a real S3-compatible store (RustFS) for integration tests, the same
+ * images as docker-compose.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
@@ -27,6 +28,12 @@ public class TestcontainersConfiguration {
     }
 
     @Bean
+    @ServiceConnection(name = "redis")
+    GenericContainer<?> redisContainer() {
+        return new GenericContainer<>("redis:8-alpine").withExposedPorts(6379);
+    }
+
+    @Bean
     GenericContainer<?> rustfsContainer() {
         return new GenericContainer<>("rustfs/rustfs:1.0.7")
                 .withEnv("RUSTFS_ACCESS_KEY", ACCESS_KEY)
@@ -38,7 +45,7 @@ public class TestcontainersConfiguration {
 
     /** There is no ServiceConnection for S3, so the container's address is passed as properties. */
     @Bean
-    DynamicPropertyRegistrar storageProperties(GenericContainer<?> rustfsContainer) {
+    DynamicPropertyRegistrar storageProperties(@Qualifier("rustfsContainer") GenericContainer<?> rustfsContainer) {
         return registry -> {
             registry.add("app.storage.endpoint",
                     () -> "http://" + rustfsContainer.getHost() + ":" + rustfsContainer.getMappedPort(S3_PORT));

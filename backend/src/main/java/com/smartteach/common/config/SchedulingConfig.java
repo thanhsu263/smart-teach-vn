@@ -11,8 +11,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Jobs that change shared data (deadlines, outbox, retention) take a ShedLock row lock, so with
- * two or more backend instances each run happens on one of them only. Jobs that clean up memory
- * of their own instance (live rooms, rate-limit buckets) must run everywhere and have no lock.
+ * two or more backend instances each run happens on one of them only. The live quiz timer runs
+ * every half second on every instance without this lock: a database lock that often would cost
+ * more than the work, so it claims each question in Redis instead (see LiveService).
  */
 @Configuration
 @EnableScheduling

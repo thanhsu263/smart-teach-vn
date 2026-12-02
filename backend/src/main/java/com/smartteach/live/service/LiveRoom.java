@@ -1,5 +1,7 @@
 package com.smartteach.live.service;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
 import com.smartteach.common.exception.ApiException;
 import com.smartteach.live.dto.LiveState;
 import com.smartteach.live.dto.PlayerView;
@@ -24,11 +26,14 @@ import java.util.stream.IntStream;
 import tools.jackson.databind.JsonNode;
 
 /**
- * One live game, kept in memory: players, the current question and the scores. Players, the
- * teacher and the question timer all change the same room from different threads, so every
- * public method is {@code synchronized}. The room never reads the clock itself; the caller passes
+ * One live game: players, the current question and the scores. The room is a plain object; it is
+ * stored in Redis as JSON and {@link LiveService} makes sure two changes never overwrite each
+ * other (see {@link LiveRoomStore}). The room never reads the clock itself; the caller passes
  * {@code now}, which keeps the rules easy to test.
  */
+// Jackson reads and writes the fields directly, so the JSON holds exactly the room's state.
+@JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE,
+        isGetterVisibility = Visibility.NONE)
 class LiveRoom {
 
     static final int MAX_PLAYERS = 50;
@@ -41,15 +46,15 @@ class LiveRoom {
     private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final Pattern CONTROL_CHARS = Pattern.compile("\\p{Cntrl}");
 
-    private final String pin;
-    private final Long ownerId;
-    private final String quizTitle;
-    private final List<QuestionResponse> questions;
+    private String pin;
+    private Long ownerId;
+    private String quizTitle;
+    private List<QuestionResponse> questions;
 
     /** Key: SHA-256 of the player token. Insertion order = join order. */
-    private final Map<String, Player> players = new LinkedHashMap<>();
+    private LinkedHashMap<String, Player> players = new LinkedHashMap<>();
     /** Lowercase nicknames, including removed players, so a removed player cannot come back under the same name. */
-    private final Set<String> takenNicknames = new HashSet<>();
+    private Set<String> takenNicknames = new HashSet<>();
     private int nextPlayerId = 1;
 
     private LiveStatus status = LiveStatus.LOBBY;
@@ -58,6 +63,10 @@ class LiveRoom {
     private Instant endsAt;
     private long version;
     private Instant changedAt;
+
+    /** For Jackson. */
+    private LiveRoom() {
+    }
 
     LiveRoom(String pin, Long ownerId, String quizTitle, List<QuestionResponse> questions, Instant now) {
         this.pin = pin;
@@ -75,11 +84,15 @@ class LiveRoom {
         return ownerId;
     }
 
-    synchronized LiveStatus status() {
+    LiveStatus status() {
         return status;
     }
 
-    synchronized JoinedPlayer join(String rawNickname, String tokenHash, Instant now) {
+    long version() {
+        return version;
+    }
+
+    JoinedPlayer join(String rawNickname, String tokenHash, Instant now) {
         if (status != LiveStatus.LOBBY) {
             throw ApiException.conflict("The game has already started");
         }
@@ -100,7 +113,7 @@ class LiveRoom {
     }
 
     /** The teacher's single "next" button: start, show the answer early, go to the next question, finish. */
-    synchronized void next(Instant now) {
+    void next(Instant now) {
         switch (status) {
             case LOBBY -> {
                 if (players.isEmpty()) {
@@ -122,7 +135,7 @@ class LiveRoom {
     }
 
     /** Called by the timer. Does nothing if the question was already closed or the game moved on. */
-    synchronized boolean timeUp(int questionPosition, Instant now) {
+    boolean timeUp(int questionPosition, Instant now) {
         if (status != LiveStatus.QUESTION || position != questionPosition) {
             return false;
         }
@@ -131,7 +144,7 @@ class LiveRoom {
         return true;
     }
 
-    synchronized void end(Instant now) {
+    void end(Instant now) {
         if (status == LiveStatus.ENDED) {
             return;
         }
@@ -142,7 +155,7 @@ class LiveRoom {
         changed(now);
     }
 
-    synchronized void answer(String tokenHash, int questionPosition, JsonNode answer, Instant now) {
+    void answer(String tokenHash, int questionPosition, JsonNode answer, Instant now) {
         Player player = player(tokenHash);
         if (status != LiveStatus.QUESTION || position != questionPosition || !now.isBefore(endsAt)) {
             throw ApiException.conflict("The question is closed");
@@ -164,7 +177,7 @@ class LiveRoom {
         changed(now);
     }
 
-    synchronized void remove(int playerId, Instant now) {
+    void remove(int playerId, Instant now) {
         boolean removed = players.values().removeIf(p -> p.id == playerId);
         if (!removed) {
             throw ApiException.notFound("Player not found");
@@ -172,19 +185,21 @@ class LiveRoom {
         changed(now);
     }
 
-    synchronized PlayerView playerView(String tokenHash) {
+    PlayerView playerView(String tokenHash) {
         Player player = player(tokenHash);
         boolean answered = status == LiveStatus.QUESTION && player.answers.containsKey(position);
         return new PlayerView(player.id, player.nickname, player.score, answered);
     }
 
-    /** Ended rooms stay a while so players can see the final ranking; idle rooms are dropped later. */
-    synchronized boolean isExpired(Instant now) {
-        Duration keep = status == LiveStatus.ENDED ? KEEP_AFTER_END : KEEP_IDLE;
-        return now.isAfter(changedAt.plus(keep));
+    /**
+     * How long to keep the room after this change. Ended rooms stay a while so players can see the
+     * final ranking; idle rooms are dropped later.
+     */
+    Duration keepFor() {
+        return status == LiveStatus.ENDED ? KEEP_AFTER_END : KEEP_IDLE;
     }
 
-    synchronized LiveState state(Instant now) {
+    LiveState state(Instant now) {
         LiveState.Question question = status == LiveStatus.QUESTION || status == LiveStatus.REVEAL
                 ? questionState()
                 : null;
@@ -286,11 +301,16 @@ class LiveRoom {
     record JoinedPlayer(int id, String nickname) {
     }
 
+    @JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE,
+            isGetterVisibility = Visibility.NONE)
     private static final class Player {
-        final int id;
-        final String nickname;
-        final Map<Integer, Answer> answers = new HashMap<>();
+        int id;
+        String nickname;
+        Map<Integer, Answer> answers = new HashMap<>();
         int score;
+
+        private Player() {
+        }
 
         Player(int id, String nickname) {
             this.id = id;
@@ -298,10 +318,15 @@ class LiveRoom {
         }
     }
 
+    @JsonAutoDetect(fieldVisibility = Visibility.ANY, getterVisibility = Visibility.NONE,
+            isGetterVisibility = Visibility.NONE)
     private static final class Answer {
-        final JsonNode value;
-        final long responseMs;
+        JsonNode value;
+        long responseMs;
         int points;
+
+        private Answer() {
+        }
 
         Answer(JsonNode value, long responseMs) {
             this.value = value;

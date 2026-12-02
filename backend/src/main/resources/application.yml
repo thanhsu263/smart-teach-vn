@@ -13,8 +13,9 @@ spring:
   task:
     scheduling:
       pool:
-        # The outbox sender waits on the mail provider; other jobs keep running meanwhile.
-        size: 2
+        # The outbox sender waits on the mail provider; the live question timer runs every 500 ms
+        # and must not wait behind it.
+        size: 3
   config:
     # Local dev: read the repo-root .env (works from backend/ or the repo root).
     # In Docker / cloud the same keys come from real environment variables.
@@ -41,6 +42,10 @@ spring:
       max-file-size: 2MB
       max-request-size: 3MB
   data:
+    redis:
+      # Shared state between backend instances: live rooms, rate limits, pub/sub.
+      url: ${REDIS_URL:redis://localhost:6379}
+      timeout: 2s
     web:
       pageable:
         max-page-size: 100

@@ -171,11 +171,29 @@ class LiveRoomTest {
     }
 
     @Test
-    void endedRoomsExpireSoonerThanIdleOnes() {
-        assertThat(room.isExpired(T0.plus(LiveRoom.KEEP_IDLE))).isFalse();
-        assertThat(room.isExpired(T0.plus(LiveRoom.KEEP_IDLE).plusSeconds(1))).isTrue();
+    void endedRoomsAreKeptShorterThanIdleOnes() {
+        assertThat(room.keepFor()).isEqualTo(LiveRoom.KEEP_IDLE);
         room.end(T0);
-        assertThat(room.isExpired(T0.plus(LiveRoom.KEEP_AFTER_END).plusSeconds(1))).isTrue();
+        assertThat(room.keepFor()).isEqualTo(LiveRoom.KEEP_AFTER_END);
+    }
+
+    @Test
+    void survivesAJsonRoundTripInTheMiddleOfAGame() {
+        room.join("An", "a", T0);
+        room.join("Bình", "b", T0);
+        room.next(T0);
+        room.answer("a", 0, json("0"), T0.plusSeconds(10));
+
+        LiveRoom copy = JSON.readValue(JSON.writeValueAsString(room), LiveRoom.class);
+
+        assertThat(copy.version()).isEqualTo(room.version());
+        assertThat(copy.state(T0)).isEqualTo(room.state(T0));
+        assertStatus(() -> copy.join("Late", "c", T0), HttpStatus.CONFLICT);
+        assertStatus(() -> copy.answer("a", 0, json("0"), T0.plusSeconds(11)), HttpStatus.CONFLICT);
+        copy.answer("b", 0, json("1"), T0.plusSeconds(12));
+        assertThat(copy.status()).isEqualTo(LiveStatus.REVEAL);
+        assertThat(copy.state(T0).players()).extracting(LiveState.Player::nickname).containsExactly("An", "Bình");
+        assertThat(copy.playerView("a").score()).isEqualTo(750);
     }
 
     private static JsonNode json(String value) {
