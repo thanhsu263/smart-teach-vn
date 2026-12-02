@@ -103,6 +103,7 @@ Lighthouse (production build, simulated mobile throttling, median of 3 runs):
   flags questions that are too hard or do not separate students.
 - **Live quiz:** the teacher projects a game, students join from their phones with a PIN and a
   nickname, points depend on correctness and speed; state is pushed over WebSocket (STOMP).
+  Rooms live in Redis, so the backend can run as several instances behind a load balancer.
 - **Deadlines and email:** attempts left in progress are submitted and graded when the
   assignment ends; the teacher gets a reminder 24 hours before the deadline and a summary when
   it ends, sent through a transactional outbox with retries (can be turned off per account).
@@ -118,8 +119,9 @@ Lighthouse (production build, simulated mobile throttling, median of 3 runs):
 
 - **Backend:** Java 26, Spring Boot 4.1 (Web MVC, Security, OAuth2 Resource Server for JWT,
   Data JPA, Validation, Actuator, WebSocket + STOMP), Flyway, MapStruct, Lombok, springdoc-openapi
-- **Database:** PostgreSQL 18 (Neon in production)
-- **Tests:** JUnit 5, Mockito, Testcontainers (real PostgreSQL), JaCoCo, ArchUnit, Gatling
+- **Database:** PostgreSQL 18 (Neon in production); Redis 8 for live quiz rooms, rate limits
+  and pub/sub between instances (Render Key Value in production)
+- **Tests:** JUnit 5, Mockito, Testcontainers (real PostgreSQL and Redis), JaCoCo, ArchUnit, Gatling
   (load tests)
 - **Frontend:** React + Vite + TypeScript, React Router, TanStack Query, Tailwind CSS,
   react-hook-form + zod, axios, @stomp/stompjs
@@ -135,6 +137,7 @@ flowchart LR
     V -->|rewrite /api/*| R[Render<br/>Spring Boot in Docker]
     B -.->|WebSocket /ws<br/>live quiz only| R
     R -->|JDBC + Flyway| S[(Neon<br/>PostgreSQL)]
+    R -->|live rooms, rate limits,<br/>pub/sub| K[(Render Key Value<br/>Redis)]
 ```
 
 Vercel serves the frontend and forwards `/api/*` to the backend, so the browser talks to one
@@ -173,7 +176,7 @@ Maven dependencies and takes a few minutes.
 ### Option B: backend from source (for development)
 
 ```bash
-docker compose up -d              # PostgreSQL on localhost:5432 + Mailpit (mail catcher)
+docker compose up -d              # PostgreSQL :5432, Redis :6379, Mailpit (mail catcher)
 
 cd backend
 ./mvnw spring-boot:run            # Flyway applies migrations on startup
@@ -201,6 +204,20 @@ start without the keys). File uploads only work with Option B: inside Docker the
 sign URLs for `rustfs:9000`, which the browser cannot reach, so the container keeps uploads
 off and essays accept text only.
 
+### Option C: two backend instances behind nginx
+
+```bash
+docker compose --profile scale up -d --build      # backend-a + backend-b + nginx on :8080
+curl -sI http://localhost:8080/actuator/health    # run it twice: X-Served-By changes
+```
+
+nginx ([`deploy/nginx-scale.conf`](deploy/nginx-scale.conf)) sends each request to the next
+instance, without sticky sessions, and passes WebSocket upgrades on. Start the frontend as in
+Option B and play a live game with a teacher tab and a few student tabs: requests and
+WebSockets land on both instances, yet everyone sees the same room (see
+[Several instances](#several-instances)). Only `backend-a` seeds the demo data. Use either the
+`app` or the `scale` profile, not both: they use the same port.
+
 ### Environment variables
 
 | Variable | Used by | Description |
@@ -209,6 +226,8 @@ off and essays accept text only.
 | `DB_PORT` | both | Host port of PostgreSQL (default `5432`) |
 | `DB_URL` | backend | Full JDBC URL; overrides the local default (cloud deploys) |
 | `DB_USERNAME`, `DB_PASSWORD` | backend | Database credentials (locally `smartteach` / same as `POSTGRES_PASSWORD`) |
+| `REDIS_URL` | backend | Redis address (default `redis://localhost:6379`); on Render the Key Value's internal URL |
+| `REDIS_PORT` | docker compose | Host port of Redis (default `6379`) |
 | `SERVER_PORT` | backend, Vite proxy | Backend port (default `8080`; `PORT` is used too, as set by Render) |
 | `JWT_SECRET` | backend | HS256 key, **at least 32 bytes** (`openssl rand -base64 48`); the app refuses to start without it |
 | `CORS_ALLOWED_ORIGINS` | backend | Comma-separated frontend origins (default `http://localhost:5173`) |
@@ -247,6 +266,9 @@ The repository contains the configuration for a free deployment:
   with Hikari, and migrations are safer on a plain session. The free database suspends after
   5 idle minutes and counts compute time while any connection is open, so `render.yaml` lets
   Hikari close idle connections (`minimumIdle=0`).
+- **Redis – Render Key Value** (free, in memory only), created by the same Blueprint in the
+  same region. `REDIS_URL` is filled in from its internal connection string, so it is only
+  reachable from Render's private network. Nothing in it has to survive a restart.
 - **Backend – Render** with [`render.yaml`](render.yaml) (Dashboard → New → Blueprint). It
   builds [`backend/Dockerfile`](backend/Dockerfile): a multi-stage build (JDK 26 + Maven →
   JRE 26), running as a non-root user with the heap sized for a 512 MB container. Render
@@ -482,8 +504,9 @@ Design notes:
 - **Cost limits.** A daily quota per teacher counted from midnight in Vietnam (10, the shared
   demo account 2), plus a rate limit of 5 requests a minute. The API key only comes from the
   environment. Errors from the provider become one generic message; the details stay in the log.
-- **Limitation:** the SSE registry lives in memory, so it needs a single backend instance (like
-  the rate limiter and live rooms).
+- **Several instances.** An `SseEmitter` lives in the instance the browser is connected to,
+  while the job may run on another one. So every job update is published on the Redis channel
+  `ai:jobs`, and each instance forwards it to the emitters it holds for that job.
 
 ## Assignments
 
@@ -723,11 +746,11 @@ state after every change.
 
 Design notes:
 
-- **In memory, not in the database.** A game lasts a few minutes and needs no history, so rooms
-  live in a `ConcurrentHashMap` keyed by PIN, and every room method is `synchronized` (one lock
-  per room, games do not block each other). Ended rooms are kept 15 minutes for the final
-  ranking, idle rooms 3 hours, then a scheduled job drops them. The limit is one backend
-  instance: running several would need a shared store (e.g. Redis) and an external STOMP broker.
+- **In Redis, not in the database.** A game lasts a few minutes and needs no history, so rooms
+  are not tables. Each room is one Redis hash (`live:room:{pin}`) with the room as JSON and its
+  version, and it expires on its own: 15 minutes after the game ended (for the final ranking),
+  3 hours when idle. Any backend instance can serve any request, see
+  [Several instances](#several-instances).
 - **REST for commands, WebSocket only for pushes.** Joining and answering are normal HTTP
   requests with validation, `ProblemDetail` errors and the same security as the rest of the
   API. The broker only sends: an interceptor rejects every `SEND` frame and any subscription
@@ -749,14 +772,68 @@ Design notes:
   option labels; the correct options, accepted answers and per-option counts appear in the
   reveal phase.
 
+### Several instances
+
+Rooms used to be Java objects in one JVM with `synchronized` methods, which only works with one
+backend. Now no instance keeps a room of its own:
+
+```mermaid
+flowchart LR
+    T[Teacher] & P[Players] --> N[nginx<br/>round robin]
+    N --> A[backend-a] & B[backend-b]
+    A & B -->|1. load room + version<br/>3. Lua: save if version unchanged, PUBLISH| R[(Redis)]
+    R -->|channel live:states| A & B
+    A & B -->|STOMP /topic/live/pin| T & P
+```
+
+- **Optimistic locking instead of a lock.** A change loads the room, applies the same rules as
+  before (`LiveRoom` is still plain Java with unit tests), and saves it with a Lua script
+  ([`live_room_save.lua`](backend/src/main/resources/redis/live_room_save.lua)) that checks the
+  version is unchanged. If another instance saved first, the change is redone on the fresh
+  room (up to 50 times, with a short random wait). This is JPA's `@Version`, applied to Redis.
+  A lock with `SET NX` would also work, but a crashed instance would hold the room until the
+  lock expires, a slow change could outlive its lock, every change pays two more round trips,
+  and waiting for a busy lock needs a retry loop anyway. With a version check nobody holds
+  anything, and a broken rule (409, 400) saves nothing. The cost is redone work under heavy
+  contention: in the test, 30 players join and answer at the same moment through two instances
+  and every one counts.
+- **Save and publish in one step.** The script that saves the room also `PUBLISH`es the new
+  state on `live:states`. Redis runs a script atomically, so states are published in version
+  order. Every instance listens on one thread (to keep that order) and pushes the state to its
+  own STOMP subscribers.
+- **Pub/sub instead of a STOMP broker relay.** The other option is an external broker
+  (RabbitMQ with the STOMP plugin) that every instance relays to. It brings features the game
+  does not use (acks, durable queues, user destinations) and one more server to host, while
+  Redis is already needed for the rooms. With pub/sub each instance keeps Spring's simple
+  in-memory broker and only learns about changes from Redis. A message missed during a
+  restart does no harm: the next state carries everything, and a client loads the state again
+  after reconnecting.
+- **The timer runs once.** Opening a question adds `pin:position` to the sorted set
+  `live:deadlines`, scored by its end time. Every instance looks for due questions every
+  500 ms, and `ZREM` decides who closes one: only the instance whose `ZREM` returned 1 goes
+  on. A question still closes when the instance that opened it is gone, at most 500 ms late,
+  and closing an already revealed question changes nothing. ShedLock (used for the other
+  jobs) would take a database row lock twice a second, more work than the job itself.
+- **One JSON value per room, not a hash per player and a sorted-set leaderboard.** A room holds
+  at most 50 players and a few questions, so it is a few kilobytes to read and write whole,
+  and all rules stay in one Java class. Splitting it would make answers cheaper under
+  contention but would move rules such as auto-reveal and ranking with ties into Lua.
+- **Counting rooms.** The 200-room limit and the `smartteach_live_rooms_open` gauge read the
+  sorted set `live:rooms`: the save script removes a room when its game ends and otherwise
+  scores it by its expiry time, so idle rooms that expired are not counted either.
+
 ## Security & operations
 
 ### Rate limits
 
-An in-memory token bucket per key
-([`TokenBucket`](backend/src/main/java/com/smartteach/common/ratelimit/TokenBucket.java), no
-extra library). Each rule allows `capacity` requests per `period` and refills smoothly; the
-values are in `app.rate-limit.rules` in `application.yml`.
+A token bucket per key, stored in Redis so that all backend instances count together. One Lua
+script ([`token_bucket.lua`](backend/src/main/resources/redis/token_bucket.lua)) refills the
+bucket for the time that passed and takes a token or returns how long to wait, in one atomic
+step, so two instances cannot both take the last token. The key (`ratelimit:{rule}:{key}`)
+expires once the bucket would be full again. Each rule allows `capacity` requests per `period`
+and refills smoothly; the values are in `app.rate-limit.rules` in `application.yml`. If Redis
+cannot be reached, requests are let through and a warning is logged: the limits are there
+against abuse, and a Redis outage should not lock teachers out.
 
 | Endpoint | Key | Default |
 |---|---|---|
@@ -772,9 +849,8 @@ values are in `app.rate-limit.rules` in `application.yml`.
 
 Over the limit the API answers `429 Too Many Requests` with a `Retry-After` header (seconds)
 and a `ProblemDetail`; the frontend shows "try again in N seconds". Behind Render's proxy the
-client IP comes from `X-Forwarded-For` (`server.forward-headers-strategy: native`). Buckets live
-in one JVM's memory, which fits a single instance; several instances would need a shared
-store such as Redis.
+client IP comes from `X-Forwarded-For` (`server.forward-headers-strategy: native`), and the
+same behind the nginx of Option C.
 
 ### Password reset
 
@@ -835,7 +911,8 @@ happens on one of them only:
 | `OutboxJob.deleteOld` | 03:30 UTC | `email-outbox-cleanup` |
 | `AttemptRetentionJob` | 03:00 UTC | `attempt-retention` |
 | `GenerationCleanupJob` (AI jobs older than 7 days) | 03:30 UTC | `ai-generation-cleanup` |
-| Live room cleanup, rate-limit eviction | every 1 and 5 minutes | none: they clean the memory of their own instance |
+| `LiveService.closeDueQuestions` (live quiz timer) | every 500 ms | none: each due question is claimed with `ZREM` in Redis, see [Several instances](#several-instances) |
+| `LiveService.removeExpiredRooms` (PIN index) | every minute | none: removing expired scores twice is harmless |
 | Keep-alive ping | every 10 minutes | none: a double ping is harmless, and a lock write would keep the database awake |
 
 Two choices come from the free plans. Render puts the server to sleep, so a cron time can be
@@ -906,8 +983,14 @@ out), plus the under-10 case, a draft and another teacher (404). A demo-data tes
 builds the expected classes, quizzes and results and can run twice.
 Live quiz tests cover the room rules as unit tests (scoring, nickname rules, limits, auto-reveal,
 stale timers, late and duplicate answers, ties, expiry) and, with the server on a random port,
-a full game over HTTP, "another teacher gets 404", and a real STOMP client that receives the
-pushed states and is refused when it tries to send or subscribe to another topic.
+a full game over HTTP, "another teacher gets 404", a real STOMP client that receives the
+pushed states and is refused when it tries to send or subscribe to another topic, and a room
+that survives a JSON round trip in the middle of a game. `LiveMultiInstanceIntegrationTest`
+starts a second Spring context on the same PostgreSQL and Redis: 30 players join and answer at
+the same moment through both instances and none is lost, both instances push the same state,
+and when a question's time is up the two timers close it exactly once (one new version, one
+push each). The rate limiter runs against a real Redis too: shared buckets, refill, expiring
+keys, and requests let through when Redis is down.
 Security & operations tests cover 429 with `Retry-After` per IP and per email, the full
 password reset (old password and old sessions stop working, single use, expiry, hash-only
 storage, unknown emails send nothing), `409` on a stale quiz or assignment save, the
@@ -1054,3 +1137,5 @@ left at its default.
 
 Every answer is broadcast to all 50 players (2,500 messages per question). Each player got all
 10 questions, and the room revealed the answer by itself as soon as the 50th player answered.
+These numbers were measured while rooms still lived in the JVM's memory; they have not been
+measured again since rooms moved to Redis (one more local round trip per change).
