@@ -88,6 +88,10 @@ Lighthouse (production build, simulated mobile throttling, median of 3 runs):
 - **Question bank:** tag questions and search all of your quizzes, typed with or without
   diacritics (PostgreSQL full-text search with `unaccent`), then add a copy to the quiz being
   edited, see [Question bank](#question-bank).
+- **AI question drafts:** paste a lesson or upload a PDF, Claude writes draft questions in a
+  background job with progress over SSE, every draft goes through the same per-kind rules as a
+  hand-written question, and the teacher reviews and edits them before saving, see
+  [AI question drafts](#ai-question-drafts).
 - **Assignments:** publish freezes a snapshot of the quiz, students take it with their code,
   answers autosave, grading happens on the server, results are revealed immediately or after
   closing, per-question analytics.
@@ -224,6 +228,10 @@ off and essays accept text only.
 | `STORAGE_BUCKET` | backend | Bucket for essay files (private); empty turns file uploads off |
 | `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | backend, docker compose | S3 keys; the RustFS container is created with the same pair |
 | `STORAGE_CREATE_BUCKET` | backend | `true` locally: create the bucket and its CORS rule on startup. Keep `false` for R2 (set CORS in the dashboard) |
+| `AI_PROVIDER` | backend | `claude` calls the Anthropic API, `fake` writes canned drafts (local, CI), empty turns AI drafts off |
+| `ANTHROPIC_API_KEY` | backend | API key, only read when `AI_PROVIDER=claude` |
+| `AI_MODEL` | backend | Claude model (default `claude-opus-5-5`) |
+| `AI_DAILY_QUOTA`, `AI_DEMO_DAILY_QUOTA` | backend | Generations per teacher per day (default 10), and for the shared demo account (default 2) |
 | `VITE_API_URL` | frontend build | Backend origin; leave empty when `/api` is proxied (dev server, Vercel) |
 | `VITE_WS_URL` | frontend build | Live quiz WebSocket, e.g. `wss://<backend>/ws`; leave empty in dev (Vite proxies `/ws`) |
 | `VITE_DEMO_EMAIL`, `VITE_DEMO_PASSWORD` | frontend build | Optional. Shows a "Use demo account" button on the login page. These values end up in the public JS bundle, so use them only for the demo account; locally put them in `frontend/.env.local` |
@@ -427,6 +435,55 @@ Design notes:
   `WHERE` clause depends on the filters) returns the ids of the page. Then the questions with
   their options, the accepted answers and the quiz titles are loaded by id. The count query
   is skipped when the page is not full.
+
+### AI question drafts
+
+**Tạo bằng AI** on the quiz list opens a page where the teacher pastes a lesson (100–30 000
+characters) or uploads a PDF (up to 2 MB), picks how many questions (1–20) and which kinds.
+The AI only writes drafts: they open in the normal quiz editor, unsaved, and become a quiz only
+when the teacher saves.
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/ai/quota` | `{enabled, used, limit}` for today |
+| `POST /api/ai/generations` | JSON `{text, count, kinds}` or multipart `file` + `count` + `kinds`; **202** with the queued job |
+| `GET /api/ai/generations/{id}` | The job: status, valid drafts, rejected drafts with reasons, error |
+| `GET /api/ai/generations/{id}/events` | `text/event-stream`: an event `job` with the whole job on every change, closed when it is done or failed |
+
+```
+teacher ─POST─▶ GenerationService ─save job (queued)─▶ 202
+                    │ executor (2 threads)
+                    ▼
+          QuestionGenerator.generate()   ← ClaudeQuestionGenerator | FakeQuestionGenerator
+                    ▼
+          DraftValidator (Bean Validation + QuizRules, same as a saved quiz)
+                    ▼
+          job done / failed ─SSE─▶ browser ─▶ review ─▶ quiz editor ─▶ POST /api/quizzes
+```
+
+Design notes:
+
+- **Behind an interface.** `QuestionGenerator` has two implementations chosen by
+  `AI_PROVIDER`. `ClaudeQuestionGenerator` uses the official Anthropic Java SDK with structured
+  outputs, so the answer is parsed into Java records instead of free text; a PDF is sent as a
+  document block. CI and tests use `FakeQuestionGenerator` and never call the real API; it
+  always adds one broken draft so the rejection path is tested too.
+- **The AI is not trusted.** Each draft is checked by `DraftValidator` with the same Bean
+  Validation and `QuizRules` as a quiz the teacher saves, plus "only the kinds that were asked
+  for". Drafts that fail are dropped and listed with their reasons; if none pass, the job
+  fails. The system prompt tells the model that the material is content, not instructions.
+- **Background job + SSE.** A call can take a minute, longer than a request should stay open,
+  so `POST` returns 202 and a fixed pool of 2 threads runs the call (a burst waits in the
+  queue instead of opening many paid calls). Progress is pushed with `SseEmitter`; every
+  event carries the whole job, so a late or reconnected client still gets the right state.
+  `EventSource` cannot send an `Authorization` header, so the frontend reads the stream with
+  `fetch` and falls back to polling. Jobs left `queued` / `running` by a restart are marked
+  failed on startup; jobs older than 7 days are deleted at 03:30 UTC.
+- **Cost limits.** A daily quota per teacher counted from midnight in Vietnam (10, the shared
+  demo account 2), plus a rate limit of 5 requests a minute. The API key only comes from the
+  environment. Errors from the provider become one generic message; the details stay in the log.
+- **Limitation:** the SSE registry lives in memory, so it needs a single backend instance (like
+  the rate limiter and live rooms).
 
 ## Assignments
 
@@ -711,6 +768,7 @@ values are in `app.rate-limit.rules` in `application.yml`.
 | `reset-password` | IP | 10 / 15 minutes |
 | `POST /api/public/assignments/{code}/start` | IP | 120 / minute (a class shares one school IP) |
 | `POST /api/public/live/{pin}/players` | IP | 120 / minute |
+| `POST /api/ai/generations` | teacher | 5 / minute, on top of the daily AI quota |
 
 Over the limit the API answers `429 Too Many Requests` with a `Retry-After` header (seconds)
 and a `ProblemDetail`; the frontend shows "try again in N seconds". Behind Render's proxy the
@@ -776,6 +834,7 @@ happens on one of them only:
 | `OutboxSender` | every 10 s, only when there can be something to send | `email-outbox` |
 | `OutboxJob.deleteOld` | 03:30 UTC | `email-outbox-cleanup` |
 | `AttemptRetentionJob` | 03:00 UTC | `attempt-retention` |
+| `GenerationCleanupJob` (AI jobs older than 7 days) | 03:30 UTC | `ai-generation-cleanup` |
 | Live room cleanup, rate-limit eviction | every 1 and 5 minutes | none: they clean the memory of their own instance |
 | Keep-alive ping | every 10 minutes | none: a double ping is harmless, and a lock write would keep the database awake |
 
@@ -865,6 +924,10 @@ renamed to `.png` refused and deleted, wrong type / size / question, uploads aft
 (409), the download link returning the bytes as an attachment, `pending_review` until the last
 essay is marked, regrading, 404 for another teacher, and the retention job removing both the
 row and the object.
+AI tests run with the fake provider: drafts checked by the quiz rules with the broken one
+reported, drafts saved as a quiz unchanged, provider failures, PDF magic bytes, input
+validation, the daily quota (429) counted from Vietnam midnight with the smaller demo quota,
+404 for another teacher, the SSE stream, and interrupted jobs failed on startup.
 Excel tests read the real templates from `docs/templates`, wrong files (bad rows, a PNG renamed
 to `.xlsx`, `.xls`, `.docx`, windows-1258 CSV, too many rows or columns), files over 2 MB, a
 zip bomb (20 MB of zeros in under 100 KB) and a file with too many ZIP entries; over HTTP they

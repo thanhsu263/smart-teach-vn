@@ -96,7 +96,7 @@ export const newQuestion = (): QuestionForm => ({
 export const normalizeTag = (tag: string) => tag.trim().replace(/\s+/g, ' ').toLowerCase()
 
 /** A question from the bank, ready to append to the form: a copy, so editing it changes only this quiz. */
-export function questionToForm(q: Question): QuestionForm {
+export function questionToForm(q: Omit<Question, 'position'>): QuestionForm {
   return {
     kind: q.kind,
     prompt: q.prompt,

@@ -31,6 +31,11 @@ export function QuizzesPage() {
       Tạo quiz
     </Link>
   )
+  const aiLink = (
+    <Link to="/quizzes/ai" className={button('secondary')}>
+      Tạo bằng AI
+    </Link>
+  )
   const importButton = (
     <button type="button" className={button('secondary')} onClick={() => setImporting(true)}>
       <Icon name="upload" />
@@ -45,6 +50,7 @@ export function QuizzesPage() {
         description={`Tối đa ${MAX_QUIZZES} quiz, mỗi quiz tối đa 50 câu hỏi.`}
         actions={
           <>
+            {aiLink}
             {importButton}
             {newQuiz}
           </>
@@ -64,6 +70,7 @@ export function QuizzesPage() {
             description="Soạn bộ câu hỏi một lần, rồi giao làm bài tập cho lớp hoặc chơi trực tiếp bằng mã PIN."
             action={
               <div className="flex flex-wrap justify-center gap-2">
+                {aiLink}
                 {importButton}
                 {newQuiz}
               </div>

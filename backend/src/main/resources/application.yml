@@ -125,6 +125,18 @@ app:
     # Used only with the "demo" profile (SPRING_PROFILES_ACTIVE=demo).
     email: ${DEMO_EMAIL:demo@smartteach.vn}
     password: ${DEMO_PASSWORD:}
+  ai:
+    # claude = Claude API (needs ANTHROPIC_API_KEY), fake = canned drafts for tests and local UI work,
+    # empty = the feature is off.
+    provider: ${AI_PROVIDER:}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-opus-5-5}
+    # Generations per teacher per day (counted from midnight in quota-zone).
+    daily-quota: ${AI_DAILY_QUOTA:10}
+    # The shared public demo account.
+    demo-daily-quota: ${AI_DEMO_DAILY_QUOTA:2}
+    demo-email: ${app.demo.email}
+    quota-zone: Asia/Ho_Chi_Minh
   keep-alive:
     # Base URL the keep-alive job pings while an admin has it switched on.
     # Render sets RENDER_EXTERNAL_URL itself; empty locally, so the job does nothing.
@@ -143,3 +155,5 @@ app:
       # A class of 40+ students can share one school IP.
       student-start: { capacity: 120, period: 1m }
       live-join: { capacity: 120, period: 1m }
+      # Per teacher. AI calls are slow and paid; app.ai.daily-quota caps the day.
+      ai-generate: { capacity: 5, period: 1m }
