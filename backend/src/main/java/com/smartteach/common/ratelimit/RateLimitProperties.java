@@ -13,6 +13,11 @@ public record RateLimitProperties(boolean enabled, Map<RateLimitRule, Limit> rul
     }
 
     public record Limit(int capacity, Duration period) {
+        public Limit {
+            if (capacity < 1 || period == null || period.toMillis() < 1) {
+                throw new IllegalArgumentException("capacity and period must be positive");
+            }
+        }
     }
 
     Limit limit(RateLimitRule rule) {
