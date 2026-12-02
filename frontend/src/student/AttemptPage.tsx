@@ -5,12 +5,17 @@ import { useConfirm } from '../components/confirm-context'
 import { FormError, Logo } from '../components/form'
 import { Icon } from '../components/Icon'
 import { EmptyState, ErrorState, Skeleton } from '../components/states'
-import { badge, button, card, input, muted } from '../components/ui'
+import { badge, button, card, input, muted, textarea } from '../components/ui'
 import { problemOf } from '../lib/api'
-import type { AnswerValue, AttemptResult, AttemptView } from '../lib/types'
+import type { AnswerValue, AttemptFile, AttemptResult, AttemptView } from '../lib/types'
 import { getToken, studentApi, studentKeys } from './api'
 
 const MAX_TEXT_ANSWER = 200
+// Same limits as the backend (Grading, AttemptFileService), checked here to fail fast.
+const MAX_ESSAY_ANSWER = 5000
+const MAX_FILES_PER_QUESTION = 3
+const MAX_FILE_BYTES = 10 * 1024 * 1024
+const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 const TEXT_SAVE_DELAY_MS = 800
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -111,6 +116,7 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
   const queryClient = useQueryClient()
   const confirm = useConfirm()
   const [answers, setAnswers] = useState<Answers>(() => view.answers as Answers)
+  const [files, setFiles] = useState<AttemptFile[]>(view.files)
   const [status, setStatus] = useState<Record<number, SaveStatus>>({})
   const [lockReason, setLockReason] = useState<keyof typeof LOCK_MESSAGES | null>(view.open ? null : 'closed')
   const locked = lockReason !== null
@@ -168,8 +174,11 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
     textTimers.current.set(position, { timer, value })
   }
 
+  // An essay handed in as photos only, without text, is answered too.
+  const isAnswered = (position: number) => answers[position] != null || files.some((f) => f.position === position)
+
   const submit = async () => {
-    const unanswered = view.questions.filter((q) => answers[q.position] == null).length
+    const unanswered = view.questions.filter((q) => !isAnswered(q.position)).length
     const ok = await confirm({
       title: unanswered > 0 ? `Còn ${unanswered} câu chưa trả lời. Vẫn nộp bài?` : 'Nộp bài?',
       message: 'Sau khi nộp, em không sửa được câu trả lời nữa.',
@@ -223,7 +232,7 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
     return () => document.removeEventListener('visibilitychange', onChange)
   }, [locked, view.attemptId])
 
-  const answeredCount = view.questions.filter((q) => answers[q.position] != null).length
+  const answeredCount = view.questions.filter((q) => isAnswered(q.position)).length
 
   return (
     <>
@@ -259,6 +268,17 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
               disabled={locked}
               onChange={(value, delay) => change(q.position, value, delay)}
             />
+            {q.kind === 'essay' && view.fileUploadEnabled && (
+              <EssayFiles
+                attemptId={view.attemptId}
+                position={q.position}
+                files={files.filter((f) => f.position === q.position)}
+                disabled={locked}
+                onAdded={(file) => setFiles((all) => [...all, file])}
+                onRemoved={(fileId) => setFiles((all) => all.filter((f) => f.id !== fileId))}
+                onLocked={() => setLockReason(timeUpRef.current ? 'time' : 'closed')}
+              />
+            )}
           </li>
         ))}
       </ol>
@@ -309,6 +329,26 @@ function QuestionInput({
   disabled: boolean
   onChange: (value: AnswerValue | null, delay?: number) => void
 }) {
+  if (q.kind === 'essay') {
+    return (
+      <div className="space-y-1">
+        <textarea
+          aria-label={`Bài làm câu ${number}`}
+          placeholder="Viết bài làm của em ở đây"
+          rows={8}
+          className={textarea}
+          maxLength={MAX_ESSAY_ANSWER}
+          disabled={disabled}
+          value={typeof value === 'string' ? value : ''}
+          onChange={(e) => onChange(e.target.value.trim() ? e.target.value : null, TEXT_SAVE_DELAY_MS)}
+        />
+        <p className="text-right text-xs text-ink-muted">
+          {typeof value === 'string' ? value.length : 0} / {MAX_ESSAY_ANSWER} ký tự
+        </p>
+      </div>
+    )
+  }
+
   if (q.kind === 'short_text') {
     return (
       <input
@@ -354,6 +394,122 @@ function QuestionInput({
   )
 }
 
+function EssayFiles({
+  attemptId,
+  position,
+  files,
+  disabled,
+  onAdded,
+  onRemoved,
+  onLocked,
+}: {
+  attemptId: number
+  position: number
+  files: AttemptFile[]
+  disabled: boolean
+  onAdded: (file: AttemptFile) => void
+  onRemoved: (fileId: number) => void
+  onLocked: () => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const failed = (cause: unknown, message: string) => {
+    const problem = problemOf(cause)
+    if (problem?.status === 409 && problem.detail?.includes('files per question')) {
+      setError(`Mỗi câu tối đa ${MAX_FILES_PER_QUESTION} file.`)
+    } else if (problem?.status === 409) {
+      setError('Bài tập đã đóng hoặc hết giờ, không thay đổi được file nữa.')
+      onLocked()
+    } else if (problem?.status === 400) {
+      setError('File không phải ảnh JPG, PNG, WEBP hoặc PDF thật.')
+    } else {
+      setError(message)
+    }
+  }
+
+  const upload = async (file: File) => {
+    setError(undefined)
+    if (!FILE_TYPES.includes(file.type)) return setError('Chỉ nhận ảnh JPG, PNG, WEBP hoặc file PDF.')
+    if (file.size > MAX_FILE_BYTES) return setError('Mỗi file tối đa 10 MB.')
+    setBusy(true)
+    try {
+      onAdded(await studentApi.upload(attemptId, position, file))
+    } catch (cause) {
+      failed(cause, 'Không tải lên được, hãy thử lại.')
+    } finally {
+      setBusy(false)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+  }
+
+  const remove = async (fileId: number) => {
+    setError(undefined)
+    setBusy(true)
+    try {
+      await studentApi.deleteFile(attemptId, fileId)
+      onRemoved(fileId)
+    } catch (cause) {
+      failed(cause, 'Không xoá được file, hãy thử lại.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      {files.length > 0 && (
+        <ul className="space-y-1.5">
+          {files.map((f) => (
+            <li key={f.id} className="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-sm">
+              <Icon name="check" className="size-4 shrink-0 text-success" />
+              <span className="min-w-0 flex-1 truncate text-ink">{f.fileName}</span>
+              <span className="shrink-0 text-ink-muted">{formatSize(f.sizeBytes)}</span>
+              <button
+                type="button"
+                className={button('ghostDanger', 'sm')}
+                aria-label={`Xoá file ${f.fileName}`}
+                disabled={disabled || busy}
+                onClick={() => void remove(f.id)}
+              >
+                <Icon name="close" className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {files.length < MAX_FILES_PER_QUESTION && (
+        <label
+          className={`${button('secondary', 'sm')} ${disabled || busy ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}
+        >
+          <Icon name="upload" className="size-4" />
+          {busy ? 'Đang tải lên…' : 'Đính kèm ảnh / PDF'}
+          <input
+            ref={inputRef}
+            type="file"
+            accept={FILE_TYPES.join(',')}
+            className="sr-only"
+            disabled={disabled || busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void upload(file)
+            }}
+          />
+        </label>
+      )}
+      <p className="text-xs text-ink-muted">
+        Ảnh chụp bài viết tay hoặc file PDF, tối đa {MAX_FILES_PER_QUESTION} file, mỗi file 10 MB.
+      </p>
+      <FormError message={error} />
+    </div>
+  )
+}
+
+function formatSize(bytes: number) {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
 function SaveBadge({ status }: { status?: SaveStatus }) {
   if (!status) return null
   if (status === 'error') return <span className={badge('danger')}>Chưa lưu được</span>
@@ -391,7 +547,11 @@ function ResultView({ id, initial }: { id: number; initial: AttemptResult | null
         <EmptyState
           icon="check"
           title="Em đã nộp bài"
-          description="Điểm và đáp án sẽ hiện khi bài tập kết thúc. Hãy mở lại link này sau."
+          description={
+            r.status === 'pending_review'
+              ? 'Thầy cô đang chấm phần tự luận. Điểm sẽ hiện khi chấm xong, hãy mở lại link này sau.'
+              : 'Điểm và đáp án sẽ hiện khi bài tập kết thúc. Hãy mở lại link này sau.'
+          }
         />
       ) : (
         <>
@@ -422,8 +582,15 @@ function ResultView({ id, initial }: { id: number; initial: AttemptResult | null
                   <p className="font-semibold text-ink">
                     Câu {index + 1}. {q.prompt}
                   </p>
-                  <p className={q.correct ? 'text-success' : 'text-danger'}>Em trả lời: {formatAnswer(q)}</p>
-                  {!q.correct && <p className="text-ink">Đáp án: {correctAnswer(q)}</p>}
+                  <p className={`whitespace-pre-line ${q.correct ? 'text-success' : 'text-danger'}`}>
+                    Em trả lời: {formatAnswer(q)}
+                  </p>
+                  {!q.correct && q.kind !== 'essay' && <p className="text-ink">Đáp án: {correctAnswer(q)}</p>}
+                  {q.feedback && (
+                    <p className="whitespace-pre-line text-ink">
+                      <span className="font-semibold">Nhận xét:</span> {q.feedback}
+                    </p>
+                  )}
                 </div>
               </li>
             ))}

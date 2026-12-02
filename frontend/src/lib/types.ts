@@ -64,7 +64,8 @@ export interface StudentCode {
   codeHint: string
 }
 
-export type QuestionKind = 'single' | 'true_false' | 'multi' | 'short_text'
+/** essay is graded by hand by the teacher; it is not used in live rooms. */
+export type QuestionKind = 'single' | 'true_false' | 'multi' | 'short_text' | 'essay'
 
 export interface QuizSummary {
   id: number
@@ -136,7 +137,8 @@ export interface StudentImport {
 
 export type AssignmentStatus ='draft' | 'published' | 'closed'
 export type RevealPolicy = 'immediate' | 'after_close'
-export type AttemptStatus = 'in_progress' | 'submitted' | 'invalidated'
+/** pending_review: handed in, waiting for the teacher to grade the essays. */
+export type AttemptStatus = 'in_progress' | 'pending_review' | 'submitted' | 'invalidated'
 
 export interface AssignmentSummary {
   id: number
@@ -185,12 +187,17 @@ export interface AssignmentPayload {
 
 export interface Analytics {
   studentCount: number
+  /** Every handed-in attempt; pendingReviewCount of them still wait for essay grading. */
   submittedCount: number
+  pendingReviewCount: number
   inProgressCount: number
+  /** From graded attempts only. */
   averageScore: number | null
   questions: { position: number; prompt: string; answered: number; correct: number; correctRate: number | null }[]
   students: {
     studentId: number
+    /** Opens the attempt for grading; null when not started. */
+    attemptId: number | null
     name: string
     status: 'not_started' | AttemptStatus
     score: number | null
@@ -219,7 +226,7 @@ export interface QuestionStats {
   }[]
 }
 
-/** single/true_false: option id; multi: list of ids; short_text: text. */
+/** single/true_false: option id; multi: list of ids; short_text and essay: text. */
 export type AnswerValue = number | number[] | string
 
 export interface AttemptView {
@@ -239,6 +246,25 @@ export interface AttemptView {
   /** In this attempt's shuffled order; answers are keyed by position and refer to option ids. */
   questions: { position: number; kind: QuestionKind; prompt: string; options: { id: number; label: string }[] }[]
   answers: Record<string, AnswerValue>
+  /** False when the server has no bucket: the essay can still be typed. */
+  fileUploadEnabled: boolean
+  files: AttemptFile[]
+}
+
+/** A checked file attached to the essay at `position`. */
+export interface AttemptFile {
+  id: number
+  position: number
+  fileName: string
+  contentType: string
+  sizeBytes: number
+}
+
+/** PUT the file to uploadUrl with the same Content-Type, then call .../complete. */
+export interface UploadTicket {
+  fileId: number
+  uploadUrl: string
+  expiresAt: string
 }
 
 export interface AttemptResult {
@@ -260,6 +286,33 @@ export interface AttemptResult {
     acceptedAnswers: string[]
     answer: AnswerValue | null
     correct: boolean
+    /** The teacher's comment on an essay. */
+    feedback: string | null
+  }[]
+}
+
+/** A handed-in attempt as the teacher grades it; `correct` is null for an essay not graded yet. */
+export interface AttemptReview {
+  attemptId: number
+  assignmentId: number
+  studentName: string
+  status: AttemptStatus
+  submittedAt: string | null
+  score: number | null
+  correctCount: number | null
+  questionTotal: number | null
+  tabLeaves: number
+  questions: {
+    position: number
+    kind: QuestionKind
+    prompt: string
+    options: QuizOption[]
+    acceptedAnswers: string[]
+    answer: AnswerValue | null
+    correct: boolean | null
+    feedback: string | null
+    /** downloadUrl expires after a few minutes; null when the server has no bucket. */
+    files: { id: number; fileName: string; contentType: string; sizeBytes: number; downloadUrl: string | null }[]
   }[]
 }
 

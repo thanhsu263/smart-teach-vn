@@ -15,13 +15,14 @@ export const KIND_LABELS: Record<QuestionKind, string> = {
   multi: 'Nhiều đáp án',
   true_false: 'Đúng / Sai',
   short_text: 'Trả lời ngắn',
+  essay: 'Tự luận',
 }
 
 const optionSchema = z.object({ label: z.string(), correct: z.boolean() })
 
 const questionSchema = z
   .object({
-    kind: z.enum(['single', 'true_false', 'multi', 'short_text']),
+    kind: z.enum(['single', 'true_false', 'multi', 'short_text', 'essay']),
     prompt: z.string().trim().min(1, 'Nhập nội dung câu hỏi').max(500, 'Tối đa 500 ký tự'),
     timeLimitSeconds: z.number(),
     ignoreDiacritics: z.boolean(),
@@ -32,6 +33,9 @@ const questionSchema = z
   })
   .superRefine((q, ctx) => {
     const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message })
+
+    // Graded by hand: the prompt is all there is.
+    if (q.kind === 'essay') return
 
     if (q.kind === 'short_text') {
       const answers = q.acceptedAnswers.map((a) => a.value.trim())
@@ -118,12 +122,13 @@ export function toPayload(form: QuizForm): QuizPayload {
     title: form.title.trim(),
     questions: form.questions.map((q): Omit<Question, 'position'> => {
       const text = q.kind === 'short_text'
+      const choice = !text && q.kind !== 'essay'
       return {
         kind: q.kind,
         prompt: q.prompt.trim(),
         timeLimitSeconds: q.timeLimitSeconds,
         ignoreDiacritics: text && q.ignoreDiacritics,
-        options: text ? [] : q.options.map((o) => ({ label: o.label.trim(), correct: o.correct })),
+        options: !choice ? [] : q.options.map((o) => ({ label: o.label.trim(), correct: o.correct })),
         acceptedAnswers: text ? q.acceptedAnswers.map((a) => a.value.trim()) : [],
         tags: q.tags,
       }
