@@ -19,6 +19,7 @@ erDiagram
     assignments ||--o{ attempts : "has"
     students ||--o{ attempts : "makes"
     attempts ||--o{ attempt_answers : "saves"
+    attempts |o--o{ attempt_files : "uploads"
 
     users {
         bigint id PK
@@ -92,7 +93,7 @@ erDiagram
         bigint id PK
         bigint assignment_id FK
         bigint student_id FK
-        varchar status "in_progress | submitted | invalidated"
+        varchar status "in_progress | pending_review | submitted | invalidated"
         varchar token_hash UK "SHA-256 of the attempt token"
         timestamptz started_at
         timestamptz submitted_at
@@ -105,7 +106,18 @@ erDiagram
         bigint attempt_id FK
         int position
         varchar answer "JSON"
-        boolean is_correct "set on submit"
+        boolean is_correct "set on submit, or by the teacher for essays"
+        varchar feedback "essay feedback"
+    }
+    attempt_files {
+        bigint id PK
+        bigint attempt_id FK "NULL once the attempt is deleted"
+        int position
+        varchar object_key UK "attempts/{attemptId}/{uuid}"
+        varchar file_name
+        varchar content_type
+        bigint size_bytes "1 B to 10 MB"
+        boolean uploaded "true after the bytes were checked"
     }
 ```
 
@@ -121,6 +133,8 @@ Rules enforced by the database:
   "`closed_at` is set only when the status is `closed`" (same idea for `submitted_at`).
 - Deletes cascade: deleting a class removes its students, assignments and their attempts;
   deleting a student removes that student's attempts; deleting a quiz keeps the assignments made
-  from it (`quiz_id` becomes `NULL`, the snapshot stays).
+  from it (`quiz_id` becomes `NULL`, the snapshot stays). Deleting an attempt sets
+  `attempt_files.attempt_id` to `NULL` instead: the file itself lives in object storage, so the
+  nightly retention job deletes the object first and then the row.
 - PostgreSQL does not index foreign keys by itself, so every foreign key used in a lookup or a
   cascade has its own index.
