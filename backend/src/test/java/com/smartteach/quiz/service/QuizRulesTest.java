@@ -148,6 +148,27 @@ class QuizRulesTest {
         }
     }
 
+    @Nested
+    class Essay {
+
+        @Test
+        void needsOnlyAPrompt() {
+            assertThat(check(essay(null, null, false))).isEmpty();
+        }
+
+        @Test
+        void hasNoOptionsAnswersOrDiacriticsSetting() {
+            assertThat(check(essay(List.of(opt("A", true)), List.of("x"), true)))
+                    .containsOnlyKeys(OPTIONS, ANSWERS, "questions[0].ignoreDiacritics");
+        }
+
+        private static QuestionRequest essay(List<OptionRequest> options, List<String> answers,
+                                             boolean ignoreDiacritics) {
+            return new QuestionRequest(QuestionKind.ESSAY, "Phân tích bài thơ Tây Tiến.", 20, ignoreDiacritics,
+                    options, answers, null);
+        }
+    }
+
     // --- helpers ---
 
     private static Map<String, String> check(QuestionRequest question) {

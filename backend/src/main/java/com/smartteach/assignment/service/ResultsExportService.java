@@ -43,6 +43,7 @@ public class ResultsExportService {
     private static final Map<String, String> STATUS_LABELS = Map.of(
             AnalyticsService.NOT_STARTED, "Chưa làm",
             AttemptStatus.IN_PROGRESS.getValue(), "Đang làm",
+            AttemptStatus.PENDING_REVIEW.getValue(), "Chờ chấm",
             AttemptStatus.SUBMITTED.getValue(), "Đã nộp");
 
     private final AssignmentService assignmentService;
@@ -108,10 +109,13 @@ public class ResultsExportService {
                 row.createCell(6).setCellValue(student.tabLeaves());
             }
             if (student.submittedAt() != null) {
-                row.createCell(3).setCellValue(student.score());
-                row.createCell(4).setCellValue(student.correctCount());
                 row.createCell(5).setCellValue(LocalDateTime.ofInstant(student.submittedAt(), AssignmentEmails.ZONE));
                 row.getCell(5).setCellStyle(dateTime);
+            }
+            // A handed-in attempt whose essays are not graded yet has no score and no marks.
+            if (student.score() != null) {
+                row.createCell(3).setCellValue(student.score());
+                row.createCell(4).setCellValue(student.correctCount());
                 Map<Integer, Boolean> marks = results.marks().getOrDefault(student.studentId(), Map.of());
                 for (int i = 0; i < questions.size(); i++) {
                     Boolean correct = marks.get(questions.get(i).position());

@@ -53,31 +53,36 @@ public class AnalyticsService {
                 .collect(Collectors.toMap(Attempt::getStudentId, Function.identity(), (a, b) -> a));
 
         List<StudentProgress> progress = new ArrayList<>();
-        int submitted = 0;
+        int graded = 0;
+        int pendingReview = 0;
         int inProgress = 0;
         long scoreSum = 0;
         for (Student student : students) {
             Attempt attempt = attempts.get(student.getId());
             if (attempt == null) {
-                progress.add(new StudentProgress(student.getId(), student.getName(), NOT_STARTED, null, null, null,
-                        null));
+                progress.add(new StudentProgress(student.getId(), null, student.getName(), NOT_STARTED, null, null,
+                        null, null));
                 continue;
             }
-            if (attempt.getStatus() == AttemptStatus.SUBMITTED) {
-                submitted++;
-                scoreSum += attempt.getScore();
-            } else {
-                inProgress++;
+            switch (attempt.getStatus()) {
+                case SUBMITTED -> {
+                    graded++;
+                    scoreSum += attempt.getScore();
+                }
+                case PENDING_REVIEW -> pendingReview++;
+                default -> inProgress++;
             }
-            progress.add(new StudentProgress(student.getId(), student.getName(), attempt.getStatus().getValue(),
+            progress.add(new StudentProgress(student.getId(), attempt.getId(), student.getName(),
+                    attempt.getStatus().getValue(),
                     attempt.getScore(), attempt.getCorrectCount(), attempt.getSubmittedAt(), attempt.getTabLeaves()));
         }
 
-        Double averageScore = submitted == 0 ? null : round1((double) scoreSum / submitted);
-        return new AnalyticsResponse(students.size(), submitted, inProgress, averageScore,
-                questionStats(assignment, submitted), progress);
+        Double averageScore = graded == 0 ? null : round1((double) scoreSum / graded);
+        return new AnalyticsResponse(students.size(), graded + pendingReview, pendingReview, inProgress, averageScore,
+                questionStats(assignment, graded), progress);
     }
 
+    /** Over graded attempts only: a pending essay has no mark yet. */
     private List<QuestionStats> questionStats(Assignment assignment, int submitted) {
         if (assignment.getQuizSnapshot() == null) {
             return List.of();  // draft: no questions yet

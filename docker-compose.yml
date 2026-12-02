@@ -27,6 +27,18 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
+  # S3-compatible store for essay files, standing in for Cloudflare R2.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?Set STORAGE_ACCESS_KEY in .env}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:?Set STORAGE_SECRET_KEY in .env}
+      RUSTFS_VOLUMES: /data
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - rustfs-data:/data
+
   # Backend in a container, with demo data. Started only with: docker compose --profile app up -d --build
   # (plain `docker compose up -d` starts just the database and Mailpit, for running the backend from the IDE).
   backend:
@@ -49,8 +61,12 @@ services:
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:5173}
+      # Essay file upload stays off here: the browser PUTs to the bucket address the backend signs,
+      # and no single address works both inside this container and in the browser on the host.
+      # Run the backend with mvnw (it reads .env) to try uploads against the rustfs service.
     ports:
       - "127.0.0.1:${SERVER_PORT:-8080}:8080"
 
 volumes:
   pg-data:
+  rustfs-data:

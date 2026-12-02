@@ -38,7 +38,7 @@ public class QuestionBankController {
             @Parameter(description = "Words to find, with or without diacritics, each matched as a prefix: "
                     + "\"phuong tri\" finds \"phương trình\". At most 100 characters")
             @RequestParam(required = false) String q,
-            @Parameter(description = "single, true_false, multi or short_text")
+            @Parameter(description = "single, true_false, multi, short_text or essay")
             @RequestParam(required = false) String kind,
             @Parameter(description = "Exact tag, case-insensitive")
             @RequestParam(required = false) String tag,

@@ -83,7 +83,7 @@ class QuizImportServiceTest {
     @Test
     void everyWrongRowIsReportedAndNothingIsSaved() {
         byte[] file = xlsx(HEADER,
-                new String[] {"essay", "Câu 1", "a", "b", null, null, null, null, "A"},
+                new String[] {"poem", "Câu 1", "a", "b", null, null, null, null, "A"},
                 new String[] {"single", "Câu 2", "a", null, "c", null, null, null, "A"},
                 new String[] {"single", "Câu 3", "a", "b", null, null, null, null, "C"},
                 new String[] {"single", "Câu 4", "a", "b", null, null, null, null, "A", "15"},
@@ -92,7 +92,8 @@ class QuizImportServiceTest {
                 new String[] {"short_text", "Câu 7", "Hà Nội", null, null, null, null, null, "A"},
                 new String[] {"single", "Câu 8", "a", "b", null, null, null, null, "A", "nửa phút", "maybe"},
                 new String[] {"true_false", "", "Đúng", "Sai", null, null, null, null, "A"},
-                new String[] {"single", "Câu 10", "a", "b", null, null, null, null, ""});
+                new String[] {"single", "Câu 10", "a", "b", null, null, null, null, ""},
+                new String[] {"essay", "Câu 11", "a", null, null, null, null, null, null});
 
         assertThatThrownBy(() -> service.importFile(1L, file, "Quiz", null, false))
                 .isInstanceOfSatisfying(ImportFailedException.class, e -> assertThat(e.getErrors())
@@ -108,7 +109,8 @@ class QuizImportServiceTest {
                                 tuple(9, "timeLimitSeconds"),
                                 tuple(9, "ignoreDiacritics"),
                                 tuple(10, "prompt"),
-                                tuple(11, "correct")));
+                                tuple(11, "correct"),
+                                tuple(12, "options")));
         verifyNoInteractions(quizService);
     }
 

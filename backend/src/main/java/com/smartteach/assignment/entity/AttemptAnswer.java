@@ -14,7 +14,8 @@ import lombok.Setter;
 
 /**
  * The saved answer to one question, as JSON text: an option index ({@code 2}), a list of indexes
- * ({@code [0,3]}) or a string. {@code correct} stays null until the attempt is submitted.
+ * ({@code [0,3]}) or a string. {@code correct} stays null until the attempt is submitted, and for
+ * an essay until the teacher has marked it.
  */
 @Entity
 @Table(name = "attempt_answers")
@@ -33,11 +34,18 @@ public class AttemptAnswer {
     @Column(nullable = false, updatable = false)
     private int position;
 
-    @Column(nullable = false, length = 1000)
+    public static final int MAX_ANSWER_LENGTH = 12000;
+    public static final int MAX_FEEDBACK_LENGTH = 1000;
+
+    @Column(nullable = false, length = MAX_ANSWER_LENGTH)
     private String answer;
 
     @Column(name = "is_correct")
     private Boolean correct;
+
+    /** The teacher's comment on an essay. */
+    @Column(length = MAX_FEEDBACK_LENGTH)
+    private String feedback;
 
     @Column(name = "saved_at", nullable = false)
     private Instant savedAt;

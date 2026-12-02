@@ -4,12 +4,15 @@ import com.smartteach.assignment.dto.AnalyticsResponse;
 import com.smartteach.assignment.dto.AssignmentRequest;
 import com.smartteach.assignment.dto.AssignmentResponse;
 import com.smartteach.assignment.dto.AssignmentSummaryResponse;
+import com.smartteach.assignment.dto.AttemptReviewResponse;
 import com.smartteach.assignment.dto.QuestionStatsResponse;
+import com.smartteach.assignment.dto.ReviewRequest;
 import com.smartteach.assignment.service.AnalyticsService;
 import com.smartteach.assignment.service.AssignmentDeadlineService;
 import com.smartteach.assignment.service.AssignmentService;
 import com.smartteach.assignment.service.QuestionStatsService;
 import com.smartteach.assignment.service.ResultsExportService;
+import com.smartteach.assignment.service.ReviewService;
 import com.smartteach.common.dto.PageResponse;
 import com.smartteach.common.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +56,7 @@ public class AssignmentController {
     private final AnalyticsService analyticsService;
     private final QuestionStatsService questionStatsService;
     private final ResultsExportService resultsExportService;
+    private final ReviewService reviewService;
 
     @GetMapping
     @Operation(summary = "List my assignments, newest first, optionally only one class")
@@ -107,6 +111,24 @@ public class AssignmentController {
     @Operation(summary = "Average score, correct rate per question and progress of every student")
     public AnalyticsResponse analytics(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return analyticsService.analytics(CurrentUser.id(jwt), id);
+    }
+
+    @GetMapping("/{id}/attempts/{attemptId}")
+    @Operation(summary = "One handed-in attempt with every answer, for grading essays",
+            description = "Attached files come with download links valid for 15 minutes.")
+    public AttemptReviewResponse review(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                        @PathVariable Long attemptId) {
+        return reviewService.review(CurrentUser.id(jwt), id, attemptId);
+    }
+
+    @PutMapping("/{id}/attempts/{attemptId}/answers/{position}/review")
+    @Operation(summary = "Mark an essay answer right or wrong, with an optional comment",
+            description = "When every essay of the attempt is marked, it becomes submitted and gets its score. "
+                    + "Marks can be changed later; the score is computed again.")
+    public AttemptReviewResponse grade(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+                                       @PathVariable Long attemptId, @PathVariable int position,
+                                       @Valid @RequestBody ReviewRequest request) {
+        return reviewService.grade(CurrentUser.id(jwt), id, attemptId, position, request);
     }
 
     @GetMapping("/{id}/question-stats")

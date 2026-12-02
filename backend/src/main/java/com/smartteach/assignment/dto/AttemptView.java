@@ -15,11 +15,15 @@ import tools.jackson.databind.JsonNode;
  * <p>{@code timeUpAt} is when the server stops accepting answers because of the time limit (null
  * without one). {@code serverTime} lets the browser count down against the server clock instead
  * of its own, which the student can change.
+ *
+ * <p>{@code files} are the checked files attached to essay answers; {@code fileUploadEnabled} is
+ * false when no bucket is configured (the essay can still be typed).
  */
 public record AttemptView(Long attemptId, String assignmentTitle, String description, String studentName,
                           AttemptStatus status, boolean open, Instant dueAt, RevealPolicy revealPolicy,
                           Integer timeLimitMinutes, Instant timeUpAt, Instant serverTime,
-                          List<PublicQuestion> questions, Map<Integer, JsonNode> answers) {
+                          List<PublicQuestion> questions, Map<Integer, JsonNode> answers,
+                          boolean fileUploadEnabled, List<AttemptFileResponse> files) {
 
     /** {@code position} is the question id that answers are saved under; it is not the display number. */
     public record PublicQuestion(int position, QuestionKind kind, String prompt, List<PublicOption> options) {

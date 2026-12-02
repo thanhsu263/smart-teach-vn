@@ -29,12 +29,13 @@ class ResultsExportServiceTest {
     @Test
     void writesOneRowPerStudentAndAStatisticsSheet() throws IOException {
         Instant submitted = Instant.parse("2026-11-20T02:30:00Z");  // 09:30 in Vietnam
-        AnalyticsResponse analytics = new AnalyticsResponse(3, 1, 1, 50.0,
+        AnalyticsResponse analytics = new AnalyticsResponse(4, 2, 1, 1, 50.0,
                 List.of(new QuestionStats(0, "1 + 1 = ?", 1, 1, 100.0),
                         new QuestionStats(1, "Thủ đô?", 0, 0, 0.0)),
-                List.of(new StudentProgress(10L, "=HYPERLINK(\"x\")", "submitted", 50, 1, submitted, 3),
-                        new StudentProgress(11L, "Bình", "in_progress", null, null, null, 0),
-                        new StudentProgress(12L, "Chi", "not_started", null, null, null, null)));
+                List.of(new StudentProgress(10L, 1L, "=HYPERLINK(\"x\")", "submitted", 50, 1, submitted, 3),
+                        new StudentProgress(11L, 2L, "Bình", "in_progress", null, null, null, 0),
+                        new StudentProgress(12L, null, "Chi", "not_started", null, null, null, null),
+                        new StudentProgress(13L, 3L, "Dũng", "pending_review", null, null, submitted, 0)));
         Results results = new Results("Kiểm tra 15 phút",
                 List.of(question(0, "1 + 1 = ?"), question(1, "Thủ đô?")), analytics,
                 Map.of(10L, Map.of(0, true)));
@@ -60,10 +61,11 @@ class ResultsExportServiceTest {
             assertThat(sheet.getRow(2).getCell(6).getNumericCellValue()).isZero();
             assertThat(sheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("Chưa làm");
             assertThat(sheet.getRow(3).getCell(3)).isNull();
+            assertThat(sheet.getRow(4).getCell(2).getStringCellValue()).isEqualTo("Chờ chấm");
 
             Sheet stats = workbook.getSheet("Thống kê");
             assertThat(stats.getRow(0).getCell(1).getStringCellValue()).isEqualTo("Kiểm tra 15 phút");
-            assertThat(stats.getRow(1).getCell(1).getNumericCellValue()).isEqualTo(3);
+            assertThat(stats.getRow(1).getCell(1).getNumericCellValue()).isEqualTo(4);
             assertThat(stats.getRow(4).getCell(1).getNumericCellValue()).isEqualTo(1);  // not started
             assertThat(stats.getRow(5).getCell(1).getNumericCellValue()).isEqualTo(50.0);
             assertThat(stats.getRow(6).getCell(1).getNumericCellValue()).isEqualTo(50);  // highest
@@ -75,8 +77,8 @@ class ResultsExportServiceTest {
 
     @Test
     void nobodySubmittedLeavesTheAverageEmpty() throws IOException {
-        AnalyticsResponse analytics = new AnalyticsResponse(1, 0, 0, null, List.of(),
-                List.of(new StudentProgress(1L, "An", "not_started", null, null, null, null)));
+        AnalyticsResponse analytics = new AnalyticsResponse(1, 0, 0, 0, null, List.of(),
+                List.of(new StudentProgress(1L, null, "An", "not_started", null, null, null, null)));
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         service.write(new Results("Nháp", List.of(), analytics, Map.of()), out);
