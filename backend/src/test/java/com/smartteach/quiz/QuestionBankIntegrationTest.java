@@ -99,7 +99,7 @@ class QuestionBankIntegrationTest extends IntegrationTest {
     void invalidFiltersAreRejected() throws Exception {
         String teacher = signUpTeacher();
 
-        perform(teacher, get("/api/question-bank").param("kind", "essay"))
+        perform(teacher, get("/api/question-bank").param("kind", "poem"))
                 .andExpect(status().isBadRequest());
         perform(teacher, get("/api/question-bank").param("q", "x".repeat(101)))
                 .andExpect(status().isBadRequest());

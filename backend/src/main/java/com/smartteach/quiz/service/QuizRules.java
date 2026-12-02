@@ -38,6 +38,18 @@ public final class QuizRules {
             errors.put(path + "timeLimitSeconds", "Must be one of 10, 20, 30, 60, 90");
         }
 
+        if (question.kind() == QuestionKind.ESSAY) {
+            if (!question.options().isEmpty()) {
+                errors.put(path + "options", "Essay questions have no options");
+            }
+            if (!question.acceptedAnswers().isEmpty()) {
+                errors.put(path + "acceptedAnswers", "Essay questions are graded by the teacher");
+            }
+            if (question.ignoreDiacritics()) {
+                errors.put(path + "ignoreDiacritics", "Only short-text questions can ignore diacritics");
+            }
+            return;
+        }
         if (question.kind() == QuestionKind.SHORT_TEXT) {
             if (!question.options().isEmpty()) {
                 errors.put(path + "options", "Short-text questions have no options");
@@ -72,7 +84,7 @@ public final class QuizRules {
                     : correct == 0 ? "Mark at least one correct option" : null;
             case TRUE_FALSE -> options.size() != 2 ? "True/false questions have exactly 2 options"
                     : correct != 1 ? "Mark exactly one correct option" : null;
-            case SHORT_TEXT -> throw new IllegalStateException("handled by the caller");
+            case SHORT_TEXT, ESSAY -> throw new IllegalStateException("handled by the caller");
         };
         if (error == null && hasDuplicates(options.stream().map(OptionRequest::label).toList())) {
             error = "Options must be different";

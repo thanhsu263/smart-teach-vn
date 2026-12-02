@@ -28,7 +28,8 @@ import org.springframework.stereotype.Service;
  * and {@link QuizRules}. Either the whole file is valid and the quiz is created, or nothing is.
  *
  * <p>Columns: kind, question, answers A-F, correct letters ("A" or "A,C"), time in seconds,
- * ignore diacritics. For short_text the accepted answers go in A-F and "correct" stays empty.
+ * ignore diacritics. For short_text the accepted answers go in A-F and "correct" stays empty;
+ * an essay row has only the kind and the question.
  */
 @Service
 @RequiredArgsConstructor
@@ -100,7 +101,7 @@ public class QuizImportService {
         try {
             kind = QuestionKind.fromValue(row.cell(KIND).toLowerCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            errors.add(error(row, "kind", "Use single, multi, true_false or short_text"));
+            errors.add(error(row, "kind", "Use single, multi, true_false, short_text or essay"));
         }
 
         List<String> answers = new ArrayList<>();
@@ -137,6 +138,10 @@ public class QuizImportService {
             accepted = answers;
             if (!row.cell(CORRECT).isEmpty()) {
                 errors.add(error(row, "correct", "Leave empty for short_text; the accepted answers go in columns A-F"));
+            }
+        } else if (kind == QuestionKind.ESSAY) {
+            if (!answers.isEmpty() || !row.cell(CORRECT).isEmpty()) {
+                errors.add(error(row, "options", "Leave the answers and correct columns empty for essay"));
             }
         } else if (kind != null) {
             Set<Integer> correct = correctIndexes(row, answers.size(), errors);

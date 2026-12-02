@@ -12,7 +12,7 @@ import { problemOf } from '../lib/api'
 import type { QuizSummary } from '../lib/types'
 import { hostApi } from '../live/api'
 import { quizApi, quizKeys } from './api'
-import { MAX_QUIZZES } from './schemas'
+import { KIND_LABELS, MAX_QUIZZES } from './schemas'
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -122,7 +122,9 @@ function QuizRow({ quiz, onCopied }: { quiz: QuizSummary; onCopied: () => void }
     : remove.error
       ? 'Không xoá được quiz.'
       : play.error
-        ? 'Không mở được phòng chơi, hãy thử lại.'
+        ? problemOf(play.error)?.detail?.includes('Essay')
+          ? 'Quiz có câu tự luận nên không chơi live được, hãy giao thành bài tập.'
+          : 'Không mở được phòng chơi, hãy thử lại.'
         : undefined
 
   return (
@@ -170,8 +172,6 @@ function QuizRow({ quiz, onCopied }: { quiz: QuizSummary; onCopied: () => void }
     </li>
   )
 }
-
-const KIND_LABELS = { single: 'Một đáp án', multi: 'Nhiều đáp án', true_false: 'Đúng/Sai', short_text: 'Trả lời ngắn' }
 
 function ImportQuiz({ onCancel }: { onCancel: () => void }) {
   const queryClient = useQueryClient()

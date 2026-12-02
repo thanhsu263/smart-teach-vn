@@ -80,8 +80,11 @@ Lighthouse (production build, simulated mobile throttling, median of 3 runs):
 - **Auth:** register / login, 15-minute JWT access token, rotating refresh token in an
   `HttpOnly` cookie with reuse detection, roles `TEACHER` / `ADMIN`.
 - **Classes and students:** add many students at once; each gets a one-time-shown access code.
-- **Quizzes:** four question kinds (single, multiple, true/false, short text with
-  accent-insensitive matching), validated per kind, duplicate a quiz.
+- **Quizzes:** five question kinds (single, multiple, true/false, short text with
+  accent-insensitive matching, essay), validated per kind, duplicate a quiz.
+- **Essays and file uploads:** students write an answer or attach photos / PDFs, uploaded
+  straight to private object storage (Cloudflare R2) through presigned URLs; the teacher marks
+  each essay and leaves feedback, see [Essays and file uploads](#essays-and-file-uploads).
 - **Question bank:** tag questions and search all of your quizzes, typed with or without
   diacritics (PostgreSQL full-text search with `unaccent`), then add a copy to the quiz being
   edited, see [Question bank](#question-bank).
@@ -188,6 +191,12 @@ API docs (Swagger UI): http://localhost:8080/swagger-ui.html
 
 Mails sent locally (password reset) are caught by Mailpit: open http://localhost:8025.
 
+`docker compose up -d` also starts RustFS, an S3-compatible store on `localhost:9000`, for essay
+files. Set the `STORAGE_*` variables from `.env.example` in your `.env` (compose refuses to
+start without the keys). File uploads only work with Option B: inside Docker the backend would
+sign URLs for `rustfs:9000`, which the browser cannot reach, so the container keeps uploads
+off and essays accept text only.
+
 ### Environment variables
 
 | Variable | Used by | Description |
@@ -210,6 +219,11 @@ Mails sent locally (password reset) are caught by Mailpit: open http://localhost
 | `APP_FRONTEND_URL` | backend | Base URL of the link in the reset mail (default `http://localhost:5173`) |
 | `METRICS_PASSWORD` | backend | Password of the `prometheus` user for `/actuator/prometheus`; empty keeps the endpoint closed |
 | `RATE_LIMIT_ENABLED` | backend | `true` by default; `false` turns the rate limits off (e.g. load tests) |
+| `STORAGE_ENDPOINT` | backend | S3 API of the file store: `http://localhost:9000` (RustFS container) or `https://<account-id>.r2.cloudflarestorage.com` |
+| `STORAGE_REGION` | backend | `us-east-1` for RustFS, `auto` for R2 |
+| `STORAGE_BUCKET` | backend | Bucket for essay files (private); empty turns file uploads off |
+| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | backend, docker compose | S3 keys; the RustFS container is created with the same pair |
+| `STORAGE_CREATE_BUCKET` | backend | `true` locally: create the bucket and its CORS rule on startup. Keep `false` for R2 (set CORS in the dashboard) |
 | `VITE_API_URL` | frontend build | Backend origin; leave empty when `/api` is proxied (dev server, Vercel) |
 | `VITE_WS_URL` | frontend build | Live quiz WebSocket, e.g. `wss://<backend>/ws`; leave empty in dev (Vite proxies `/ws`) |
 | `VITE_DEMO_EMAIL`, `VITE_DEMO_PASSWORD` | frontend build | Optional. Shows a "Use demo account" button on the login page. These values end up in the public JS bundle, so use them only for the demo account; locally put them in `frontend/.env.local` |
@@ -346,6 +360,7 @@ A quiz is one aggregate: quiz → questions → options / accepted answers. A te
 | `multi` | 2–6 options, at least one correct |
 | `true_false` | exactly 2 options, exactly one correct |
 | `short_text` | no options, 1–10 accepted answers; `ignoreDiacritics` makes "Ha Noi" match "Hà Nội" |
+| `essay` | no options and no accepted answers; marked by the teacher, cannot be played live (**409**) |
 
 Every question has a time limit of 10, 20, 30, 60 or 90 seconds (default 20). Option labels and
 accepted answers must be different from each other (ignoring case and surrounding spaces).
@@ -470,7 +485,59 @@ Design notes:
   within the hour. The teacher then gets one summary mail, see
   [Background email](#background-email-and-scheduled-jobs).
 - **Retention.** `AttemptRetentionJob` runs every night at 03:00 UTC and deletes attempts (and
-  their answers) started more than 90 days ago. The cron can be changed with `app.retention.cron`.
+  their answers and uploaded files) started more than 90 days ago. The cron can be changed with `app.retention.cron`.
+
+### Essays and file uploads
+
+An `essay` question takes a text answer (up to 5000 characters) and/or up to 3 files per
+question: JPEG, PNG, WEBP or PDF, at most 10 MB each.
+
+```
+browser ── POST /answers/{pos}/files {name, type, size} ──▶ backend: checks, saves a row,
+        ◀─ {fileId, uploadUrl (5 min)} ─────────────────    signs a PUT URL
+browser ── PUT uploadUrl (the file) ──────────────────────▶ R2 / RustFS (never through the backend)
+browser ── POST /files/{fileId}/complete ─────────────────▶ backend: reads the size and the first
+                                                             bytes from the store
+```
+
+| Endpoint | Description |
+|---|---|
+| `POST /api/public/attempts/{id}/answers/{position}/files` | `{fileName, contentType, size}` → `201` with a presigned upload URL |
+| `POST /api/public/attempts/{id}/files/{fileId}/complete` | Check the uploaded object; `400` and deleted when it is not what was declared |
+| `DELETE /api/public/attempts/{id}/files/{fileId}` | Remove a file before submitting (`204`) |
+| `GET /api/assignments/{id}/attempts/{attemptId}` | Teacher: every answer of one attempt, with 15-minute download links for files |
+| `PUT /api/assignments/{id}/attempts/{attemptId}/answers/{position}/review` | Teacher: `{correct, feedback}` for an essay |
+
+Design notes:
+
+- **Presigned URLs.** The 10 MB body never passes through the 512 MB backend container; the
+  backend only signs URLs. The upload URL is bound to the declared `Content-Type` and
+  `Content-Length`, so the browser cannot send something bigger than it announced.
+- **The real file type is checked.** `complete` reads the object's size and its first bytes
+  (magic numbers: `FF D8 FF`, `89 PNG`, `RIFF…WEBP`, `%PDF-`). A program renamed to `.png` is
+  deleted with its row and gets **400**. The client's file name is cut to its last path part
+  and only used in `Content-Disposition`; the object key is `attempts/{attemptId}/{uuid}`.
+- **Private bucket.** Nothing is public. The teacher gets download URLs that expire after 15
+  minutes and are signed with `Content-Disposition: attachment`, so a file is downloaded
+  rather than rendered on the storage domain. Students cannot read files back, only list and
+  delete their own before submitting; after submitting or closing every change is **409**.
+- **`pending_review`.** Submitting an attempt with a non-empty essay sets the status
+  `pending_review`: there is no score yet and the student sees "đang chấm". Each essay is
+  marked pass / fail (`correct`) with optional feedback; when the last one is marked the attempt
+  becomes `submitted` and gets its score with the usual formula. Marking again recomputes it.
+  An empty essay is simply wrong and needs no review. Analytics count pending attempts as
+  handed in, but the average only uses graded ones.
+- **Cleanup.** `attempt_files.attempt_id` is `ON DELETE SET NULL`, so deleting attempts (the
+  90-day retention job, a class, an assignment) never waits on the network. The nightly job
+  then deletes the objects whose row lost its attempt, and uploads never completed after an
+  hour, in batches of 100.
+- **Limitation:** an essay is pass / fail, the same weight as any other question; partial
+  marks are not supported.
+
+R2 setup: create a bucket, an API token with *Object Read & Write* on it, set
+`STORAGE_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`, `STORAGE_REGION=auto`, and add
+a CORS rule in the dashboard allowing `PUT` and `GET` from the frontend origin with header
+`Content-Type`.
 
 ### Item analysis
 
@@ -761,7 +828,8 @@ cd backend && ./mvnw verify       # needs Docker running (Testcontainers)
 cd frontend && npm run lint && npm run build
 ```
 
-Integration tests start one PostgreSQL container and share a single Spring context. Auth tests
+Integration tests start one PostgreSQL container and one RustFS container (S3 API) and share
+a single Spring context. Auth tests
 cover wrong password, expired and tampered tokens, refresh-token rotation and reuse, logout,
 validation errors and role-protected endpoints (401 / 403 / 200). Class tests cover the full
 CRUD flow, "another teacher gets 404" on every endpoint, one-time codes and stored hashes,
@@ -792,6 +860,11 @@ does it in the same request; the reminder comes once, not for short assignments 
 everyone submitted, again after the deadline moves, and never when the teacher turned mails
 off. Outbox tests check one send per mail, a failed send retried after its backoff, giving up
 after 5 tries, no mail after a rollback, and that the jobs ran under a ShedLock lock.
+Essay tests go through RustFS for real: a PNG uploaded with the presigned URL, a program
+renamed to `.png` refused and deleted, wrong type / size / question, uploads after submitting
+(409), the download link returning the bytes as an attachment, `pending_review` until the last
+essay is marked, regrading, 404 for another teacher, and the retention job removing both the
+row and the object.
 Excel tests read the real templates from `docs/templates`, wrong files (bad rows, a PNG renamed
 to `.xlsx`, `.xls`, `.docx`, windows-1258 CSV, too many rows or columns), files over 2 MB, a
 zip bomb (20 MB of zeros in under 100 KB) and a file with too many ZIP entries; over HTTP they

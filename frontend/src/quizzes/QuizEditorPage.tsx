@@ -247,6 +247,7 @@ function QuestionCard({ form, index, count, onMove, onRemove }: QuestionCardProp
   const optionValues = useWatch({ control, name: `questions.${index}.options` })
   const errors = formState.errors.questions?.[index]
   const isText = kind === 'short_text'
+  const isEssay = kind === 'essay'
   const isMulti = kind === 'multi'
 
   const revalidate = () => {
@@ -306,17 +307,20 @@ function QuestionCard({ form, index, count, onMove, onRemove }: QuestionCardProp
             </option>
           ))}
         </select>
-        <select
-          aria-label={`Thời gian câu ${index + 1}`}
-          className={select}
-          {...register(`questions.${index}.timeLimitSeconds`, { valueAsNumber: true })}
-        >
-          {TIME_LIMITS.map((seconds) => (
-            <option key={seconds} value={seconds}>
-              {seconds} giây
-            </option>
-          ))}
-        </select>
+        {/* The time limit is only used in live rooms, where essays are not played. */}
+        {!isEssay && (
+          <select
+            aria-label={`Thời gian câu ${index + 1}`}
+            className={select}
+            {...register(`questions.${index}.timeLimitSeconds`, { valueAsNumber: true })}
+          >
+            {TIME_LIMITS.map((seconds) => (
+              <option key={seconds} value={seconds}>
+                {seconds} giây
+              </option>
+            ))}
+          </select>
+        )}
         <div className="ml-auto flex gap-1">
           <button
             type="button"
@@ -354,7 +358,14 @@ function QuestionCard({ form, index, count, onMove, onRemove }: QuestionCardProp
         {errors?.prompt && <p className="text-sm text-danger">{errors.prompt.message}</p>}
       </div>
 
-      {!isText && (
+      {isEssay && (
+        <p className="text-sm text-ink-muted">
+          Học sinh viết bài hoặc nộp ảnh / PDF (tối đa 3 file, mỗi file 10 MB). Bạn chấm đạt / không đạt và nhận xét
+          trong trang kết quả bài tập. Câu tự luận không dùng được khi chơi trực tiếp.
+        </p>
+      )}
+
+      {!isText && !isEssay && (
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm text-ink-muted">
             {isMulti ? 'Tick mọi đáp án đúng.' : 'Chọn một đáp án đúng.'}

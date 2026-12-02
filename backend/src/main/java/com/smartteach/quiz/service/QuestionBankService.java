@@ -85,7 +85,7 @@ public class QuestionBankService {
         try {
             return QuestionKind.fromValue(kind).getValue();
         } catch (IllegalArgumentException e) {
-            throw ApiException.badRequest("kind must be one of single, true_false, multi, short_text");
+            throw ApiException.badRequest("kind must be one of single, true_false, multi, short_text, essay");
         }
     }
 

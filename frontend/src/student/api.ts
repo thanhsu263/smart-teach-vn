@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { AnswerValue, AttemptResult, AttemptView } from '../lib/types'
+import type { AnswerValue, AttemptFile, AttemptResult, AttemptView, UploadTicket } from '../lib/types'
 
 /**
  * Separate client without the teacher interceptors: student calls must never carry a teacher's
@@ -39,6 +39,32 @@ export const studentApi = {
   },
   submit: async (id: number) =>
     (await publicApi.post<AttemptResult>(`/api/public/attempts/${id}/submit`, null, { headers: headers(id) })).data,
+  /**
+   * Essay file in three steps: the server records it and signs a URL, the browser PUTs the bytes
+   * straight to the bucket (they never pass through the backend), then the server checks them.
+   */
+  upload: async (id: number, position: number, file: File) => {
+    const { data: ticket } = await publicApi.post<UploadTicket>(
+      `/api/public/attempts/${id}/answers/${position}/files`,
+      { fileName: file.name, contentType: file.type, size: file.size },
+      { headers: headers(id) },
+    )
+    // fetch, not publicApi: the bucket is another origin and must not get the attempt token.
+    const put = await fetch(ticket.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file })
+    if (!put.ok) {
+      // Frees the slot; the row would otherwise count towards the 3 files until the cleanup job.
+      await studentApi.deleteFile(id, ticket.fileId).catch(() => {})
+      throw new Error(`Upload failed with status ${put.status}`)
+    }
+    return (
+      await publicApi.post<AttemptFile>(`/api/public/attempts/${id}/files/${ticket.fileId}/complete`, null, {
+        headers: headers(id),
+      })
+    ).data
+  },
+  deleteFile: async (id: number, fileId: number) => {
+    await publicApi.delete(`/api/public/attempts/${id}/files/${fileId}`, { headers: headers(id) })
+  },
   result: async (id: number) =>
     (await publicApi.get<AttemptResult>(`/api/public/attempts/${id}/result`, { headers: headers(id) })).data,
 }

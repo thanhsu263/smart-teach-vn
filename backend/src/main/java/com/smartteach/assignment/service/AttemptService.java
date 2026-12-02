@@ -34,6 +34,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,9 @@ import tools.jackson.databind.JsonNode;
  * <p>Basic anti-cheating: every attempt shows the questions and options in its own order (see
  * {@link AttemptOrder}); the time limit is checked against the server clock only; leaving the
  * tab is counted for the teacher, who decides what it means (nothing is subtracted).
+ *
+ * <p>Essays are not graded on submit: an attempt with an essay answer waits in pending_review
+ * until the teacher has marked it ({@link ReviewService}).
  */
 @Service
 @RequiredArgsConstructor
@@ -56,18 +60,17 @@ import tools.jackson.databind.JsonNode;
 public class AttemptService {
 
     static final Duration TOKEN_TTL = Duration.ofDays(30);
-    /**
-     * An autosave sent in the last second still arrives a moment after the limit; answers are
-     * accepted this much longer so a slow network does not lose them.
-     */
-    static final Duration TIME_UP_GRACE = Duration.ofSeconds(5);
     /** Same cap as the database check: enough to see a pattern, too small to be abused. */
     static final int MAX_TAB_LEAVES = 100;
     private static final SecureRandom RANDOM = new SecureRandom();
+    /** The JSON of an empty text: the answer saved for an essay handed in with files only. */
+    private static final String EMPTY_TEXT = "\"\"";
 
     private final AssignmentRepository assignmentRepository;
     private final AttemptRepository attemptRepository;
     private final AttemptAnswerRepository answerRepository;
+    private final AttemptAccess access;
+    private final AttemptFileService fileService;
     private final StudentService studentService;
     private final QuizSnapshots snapshots;
     private final Clock clock;
@@ -92,7 +95,7 @@ public class AttemptService {
                 .orElse(null);
         if (attempt == null) {
             if (!assignment.isOpen(now)) {
-                throw notOpen(assignment, now);
+                throw AttemptAccess.notOpen(assignment, now);
             }
             attempt = attemptRepository.save(new Attempt(assignment.getId(), student.getId(), now,
                     RANDOM.nextLong()));
@@ -108,16 +111,16 @@ public class AttemptService {
 
     @Transactional(readOnly = true)
     public AttemptView view(Long attemptId, String token) {
-        Attempt attempt = findByToken(attemptId, token);
-        Assignment assignment = assignmentOf(attempt);
+        Attempt attempt = access.find(attemptId, token);
+        Assignment assignment = access.assignmentOf(attempt);
         return toView(attempt, assignment, studentName(attempt), clock.instant());
     }
 
     public SavedAnswerResponse saveAnswer(Long attemptId, String token, int position, JsonNode answer) {
-        Attempt attempt = findByToken(attemptId, token);
-        Assignment assignment = assignmentOf(attempt);
+        Attempt attempt = access.find(attemptId, token);
+        Assignment assignment = access.assignmentOf(attempt);
         Instant now = clock.instant();
-        checkCanAnswer(attempt, assignment, now);
+        AttemptAccess.checkCanAnswer(attempt, assignment, now);
 
         List<QuestionResponse> questions = snapshots.read(assignment.getQuizSnapshot()).questions();
         if (position < 0 || position >= questions.size()) {
@@ -135,6 +138,9 @@ public class AttemptService {
             throw ApiException.badRequest(problem);
         }
         String json = snapshots.writeAnswer(answer);
+        if (json.length() > AttemptAnswer.MAX_ANSWER_LENGTH) {
+            throw ApiException.badRequest("The answer is too long");
+        }
         if (saved == null) {
             saved = answerRepository.save(new AttemptAnswer(attemptId, position, json, now));
         } else {
@@ -150,14 +156,14 @@ public class AttemptService {
      * the answers saved in time are graded as of the moment the time ran out.
      */
     public AttemptResultResponse submit(Long attemptId, String token) {
-        Attempt attempt = findByToken(attemptId, token);
-        Assignment assignment = assignmentOf(attempt);
+        Attempt attempt = access.find(attemptId, token);
+        Assignment assignment = access.assignmentOf(attempt);
         Instant now = clock.instant();
         if (attempt.getStatus() == AttemptStatus.IN_PROGRESS) {
             Instant timeUpAt = assignment.timeUpAt(attempt.getStartedAt());
             boolean timeUp = timeUpAt != null && !now.isBefore(timeUpAt);
             if (!timeUp) {
-                checkCanAnswer(attempt, assignment, now);
+                AttemptAccess.checkCanAnswer(attempt, assignment, now);
             }
             grade(attempt, snapshots.read(assignment.getQuizSnapshot()).questions(),
                     timeUp ? submittedWhenTimeUp(attempt, assignment) : now);
@@ -171,10 +177,10 @@ public class AttemptService {
      * deadline job, so the teacher does not see them "in progress" until the due date.
      */
     public int submitTimedOut() {
-        List<Attempt> timedOut = attemptRepository.findTimedOut(clock.instant().minus(TIME_UP_GRACE));
+        List<Attempt> timedOut = attemptRepository.findTimedOut(clock.instant().minus(AttemptAccess.TIME_UP_GRACE));
         Map<Long, List<QuestionResponse>> questions = new HashMap<>();
         for (Attempt attempt : timedOut) {
-            Assignment assignment = assignmentOf(attempt);
+            Assignment assignment = access.assignmentOf(attempt);
             grade(attempt, questions.computeIfAbsent(assignment.getId(),
                     id -> snapshots.read(assignment.getQuizSnapshot()).questions()),
                     submittedWhenTimeUp(attempt, assignment));
@@ -189,7 +195,7 @@ public class AttemptService {
      * one SQL statement, so two reports at the same moment are both counted.
      */
     public void recordTabLeave(Long attemptId, String token) {
-        Attempt attempt = findByToken(attemptId, token);
+        Attempt attempt = access.find(attemptId, token);
         if (attempt.getStatus() == AttemptStatus.IN_PROGRESS) {
             attemptRepository.addTabLeave(attemptId, MAX_TAB_LEAVES);
         }
@@ -216,65 +222,55 @@ public class AttemptService {
 
     @Transactional(readOnly = true)
     public AttemptResultResponse result(Long attemptId, String token) {
-        Attempt attempt = findByToken(attemptId, token);
-        if (attempt.getStatus() != AttemptStatus.SUBMITTED) {
+        Attempt attempt = access.find(attemptId, token);
+        if (!attempt.getStatus().isHandedIn()) {
             throw ApiException.conflict("The attempt has not been submitted yet");
         }
-        return toResult(attempt, assignmentOf(attempt), clock.instant());
+        return toResult(attempt, access.assignmentOf(attempt), clock.instant());
     }
 
+    /**
+     * Grades every answer the server can grade. An essay answered with text or a file leaves the
+     * attempt pending_review without a score; an essay left empty is simply wrong, like any other
+     * question without an answer.
+     */
     private void grade(Attempt attempt, List<QuestionResponse> questions, Instant now) {
+        List<AttemptAnswer> answers = new ArrayList<>(answerRepository.findByAttemptIdOrderByPosition(attempt.getId()));
+        Set<Integer> answered = answers.stream().map(AttemptAnswer::getPosition).collect(Collectors.toSet());
+        for (int position : fileService.positionsWithFiles(attempt.getId())) {
+            // Only files, no text: the essay still needs a row for the teacher's mark.
+            if (!answered.contains(position)) {
+                answers.add(answerRepository.save(new AttemptAnswer(attempt.getId(), position, EMPTY_TEXT, now)));
+            }
+        }
+
         int correct = 0;
-        for (AttemptAnswer answer : answerRepository.findByAttemptIdOrderByPosition(attempt.getId())) {
-            boolean isCorrect = Grading.isCorrect(questions.get(answer.getPosition()),
-                    snapshots.readAnswer(answer.getAnswer()));
+        boolean waitsForTeacher = false;
+        for (AttemptAnswer answer : answers) {
+            QuestionResponse question = questions.get(answer.getPosition());
+            if (!Grading.isAutoGraded(question.kind())) {
+                waitsForTeacher = true;
+                continue;
+            }
+            boolean isCorrect = Grading.isCorrect(question, snapshots.readAnswer(answer.getAnswer()));
             answer.setCorrect(isCorrect);
             if (isCorrect) {
                 correct++;
             }
         }
-        attempt.setStatus(AttemptStatus.SUBMITTED);
         attempt.setSubmittedAt(now);
-        attempt.setCorrectCount(correct);
         attempt.setQuestionTotal(questions.size());
-        attempt.setScore(Grading.score(correct, questions.size()));
-    }
-
-    /**
-     * The token must belong to this attempt and still be valid. Any mismatch is a 404 rather than
-     * a 401/403, so the response does not tell whether the attempt exists.
-     */
-    private Attempt findByToken(Long attemptId, String token) {
-        if (token == null || token.isBlank()) {
-            throw attemptNotFound();
+        if (waitsForTeacher) {
+            attempt.setStatus(AttemptStatus.PENDING_REVIEW);
+        } else {
+            attempt.setStatus(AttemptStatus.SUBMITTED);
+            attempt.setCorrectCount(correct);
+            attempt.setScore(Grading.score(correct, questions.size()));
         }
-        return attemptRepository.findByTokenHash(Hashing.sha256Hex(token.strip()))
-                .filter(a -> a.getId().equals(attemptId))
-                .filter(a -> a.getStatus() != AttemptStatus.INVALIDATED)
-                .filter(a -> a.getTokenExpiresAt() != null && a.getTokenExpiresAt().isAfter(clock.instant()))
-                .orElseThrow(AttemptService::attemptNotFound);
-    }
-
-    private Assignment assignmentOf(Attempt attempt) {
-        return assignmentRepository.findById(attempt.getAssignmentId()).orElseThrow(AttemptService::attemptNotFound);
     }
 
     private String studentName(Attempt attempt) {
         return studentService.findName(attempt.getStudentId()).orElse("");
-    }
-
-    private static void checkCanAnswer(Attempt attempt, Assignment assignment, Instant now) {
-        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) {
-            throw ApiException.conflict("The attempt has already been submitted");
-        }
-        // Only the server clock counts; the countdown in the browser is just a display.
-        Instant timeUpAt = assignment.timeUpAt(attempt.getStartedAt());
-        if (timeUpAt != null && now.isAfter(timeUpAt.plus(TIME_UP_GRACE))) {
-            throw ApiException.conflict("The time limit is over");
-        }
-        if (!assignment.isOpen(now)) {
-            throw notOpen(assignment, now);
-        }
     }
 
     /** When the time ran out, or when the assignment ended if that came first. */
@@ -294,7 +290,7 @@ public class AttemptService {
         return new AttemptView(attempt.getId(), assignment.getTitle(), assignment.getDescription(), studentName,
                 attempt.getStatus(), assignment.isOpen(now), assignment.getDueAt(), assignment.getRevealPolicy(),
                 assignment.getTimeLimitMinutes(), assignment.timeUpAt(attempt.getStartedAt()), now,
-                questions, answers);
+                questions, answers, fileService.enabled(), fileService.list(attempt.getId()));
     }
 
     /**
@@ -303,7 +299,9 @@ public class AttemptService {
      * answer refers to them by index.
      */
     private AttemptResultResponse toResult(Attempt attempt, Assignment assignment, Instant now) {
-        boolean revealed = assignment.getRevealPolicy() == RevealPolicy.IMMEDIATE || assignment.isEnded(now);
+        // Nothing is shown until the essays are graded: the score is not known before.
+        boolean revealed = attempt.getStatus() == AttemptStatus.SUBMITTED
+                && (assignment.getRevealPolicy() == RevealPolicy.IMMEDIATE || assignment.isEnded(now));
         List<QuestionResult> questions = new ArrayList<>();
         if (revealed) {
             QuizSnapshot snapshot = snapshots.read(assignment.getQuizSnapshot());
@@ -314,7 +312,8 @@ public class AttemptService {
                 AttemptAnswer answer = answers.get(q.position());
                 questions.add(new QuestionResult(q.position(), q.kind(), q.prompt(), q.options(),
                         q.acceptedAnswers(), answer == null ? null : snapshots.readAnswer(answer.getAnswer()),
-                        answer != null && Boolean.TRUE.equals(answer.getCorrect())));
+                        answer != null && Boolean.TRUE.equals(answer.getCorrect()),
+                        answer == null ? null : answer.getFeedback()));
             }
         }
         return new AttemptResultResponse(attempt.getId(), assignment.getTitle(), studentName(attempt),
@@ -325,19 +324,7 @@ public class AttemptService {
                 questions);
     }
 
-    private static ApiException notOpen(Assignment assignment, Instant now) {
-        if (assignment.getOpensAt() != null && assignment.getOpensAt().isAfter(now)
-                && assignment.getStatus() == AssignmentStatus.PUBLISHED) {
-            return ApiException.conflict("The assignment is not open yet");
-        }
-        return ApiException.conflict("The assignment is closed");
-    }
-
     private static ApiException invalidCodes() {
         return ApiException.notFound("Assignment code or student code is invalid");
-    }
-
-    private static ApiException attemptNotFound() {
-        return ApiException.notFound("Attempt not found");
     }
 }

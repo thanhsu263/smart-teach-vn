@@ -97,6 +97,10 @@ public class QuestionStatsService {
         Map<Integer, Map<String, Tally>> tallies = new HashMap<>();
         for (WrongAnswerRow row : answerRepository.findWrongAnswers(assignmentId, AttemptStatus.SUBMITTED)) {
             QuestionResponse q = byPosition.get(row.position());
+            if (!Grading.isAutoGraded(q.kind())) {
+                // Every essay is different; there is no "most common" wrong one.
+                continue;
+            }
             JsonNode answer = snapshots.readAnswer(row.answer());
             String key = q.kind() == QuestionKind.SHORT_TEXT
                     ? Grading.normalize(answer.stringValue(), q.ignoreDiacritics())

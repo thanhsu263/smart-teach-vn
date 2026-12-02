@@ -144,7 +144,7 @@ class QuizIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.errors['questions[0].prompt']").exists())
                 .andExpect(jsonPath("$.errors['questions[0].options[1].label']").exists());
 
-        perform(teacher, post("/api/quizzes"), "{\"title\":\"Quiz\",\"questions\":[{\"kind\":\"essay\",\"prompt\":\"?\"}]}")
+        perform(teacher, post("/api/quizzes"), "{\"title\":\"Quiz\",\"questions\":[{\"kind\":\"poem\",\"prompt\":\"?\"}]}")
                 .andExpect(status().isBadRequest());
 
         String tooMany = Collections.nCopies(51, """

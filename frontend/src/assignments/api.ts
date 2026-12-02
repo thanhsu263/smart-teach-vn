@@ -5,6 +5,7 @@ import type {
   Assignment,
   AssignmentPayload,
   AssignmentSummary,
+  AttemptReview,
   ClassItem,
   Page,
   QuestionStats,
@@ -21,6 +22,7 @@ export const assignmentKeys = {
   detail: (id: number) => ['assignments', 'detail', id] as const,
   analytics: (id: number) => ['assignments', 'analytics', id] as const,
   questionStats: (id: number) => ['assignments', 'question-stats', id] as const,
+  review: (id: number, attemptId: number) => ['assignments', 'review', id, attemptId] as const,
 }
 
 export const assignmentApi = {
@@ -42,6 +44,16 @@ export const assignmentApi = {
   analytics: async (id: number) => (await api.get<Analytics>(`/api/assignments/${id}/analytics`)).data,
   questionStats: async (id: number) =>
     (await api.get<QuestionStats>(`/api/assignments/${id}/question-stats`)).data,
+  review: async (id: number, attemptId: number) =>
+    (await api.get<AttemptReview>(`/api/assignments/${id}/attempts/${attemptId}`)).data,
+  /** Marks an essay right or wrong; the attempt gets its score once every essay is marked. */
+  grade: async (id: number, attemptId: number, position: number, correct: boolean, feedback: string) =>
+    (
+      await api.put<AttemptReview>(`/api/assignments/${id}/attempts/${attemptId}/answers/${position}/review`, {
+        correct,
+        feedback,
+      })
+    ).data,
   /** One row per student plus a statistics sheet, built on the server. */
   exportResults: async (id: number) => {
     try {

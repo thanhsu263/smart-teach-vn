@@ -158,6 +158,7 @@ public class DemoData {
             // A wrong multi answer picks only part of the correct set.
             case MULTI -> right ? correct : List.of(correct.getFirst());
             case SHORT_TEXT -> right ? question.acceptedAnswers().getFirst() : "Em chưa nhớ";
+            case ESSAY -> throw new IllegalArgumentException("The demo quizzes have no essays");
         };
         return jsonMapper.valueToTree(value);
     }

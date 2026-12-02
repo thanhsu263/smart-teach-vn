@@ -21,6 +21,8 @@ const pages = {
     import('./assignments/AssignmentEditorPage').then((m) => ({ Component: m.AssignmentEditorPage })),
   assignmentDetail: () =>
     import('./assignments/AssignmentDetailPage').then((m) => ({ Component: m.AssignmentDetailPage })),
+  attemptReview: () =>
+    import('./assignments/AttemptReviewPage').then((m) => ({ Component: m.AttemptReviewPage })),
   account: () => import('./pages/AccountPage').then((m) => ({ Component: m.AccountPage })),
   admin: () => import('./admin/AdminPage').then((m) => ({ Component: m.AdminPage })),
   host: () => import('./live/HostPage').then((m) => ({ Component: m.HostPage })),
@@ -55,6 +57,7 @@ const router = createBrowserRouter([
               { path: '/assignments/new', lazy: pages.assignmentEditor },
               { path: '/assignments/:id', lazy: pages.assignmentDetail },
               { path: '/assignments/:id/edit', lazy: pages.assignmentEditor },
+              { path: '/assignments/:id/attempts/:attemptId', lazy: pages.attemptReview },
               { path: '/account', lazy: pages.account },
               { path: '/admin', lazy: pages.admin },
             ],

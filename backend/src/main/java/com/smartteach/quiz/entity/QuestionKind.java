@@ -7,7 +7,9 @@ public enum QuestionKind {
     SINGLE("single"),
     TRUE_FALSE("true_false"),
     MULTI("multi"),
-    SHORT_TEXT("short_text");
+    SHORT_TEXT("short_text"),
+    /** Free text and/or files, graded by the teacher. */
+    ESSAY("essay");
 
     private final String value;
 

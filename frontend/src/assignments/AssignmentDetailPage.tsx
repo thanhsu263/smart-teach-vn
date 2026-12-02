@@ -6,7 +6,7 @@ import { FormError } from '../components/form'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, QueryState, Skeleton } from '../components/states'
-import { badge, button, card, muted, panel } from '../components/ui'
+import { badge, button, card, link, muted, panel } from '../components/ui'
 import { problemOf } from '../lib/api'
 import { safeFileName, saveBlob } from '../lib/files'
 import type { Analytics, Assignment, QuestionStats } from '../lib/types'
@@ -223,6 +223,7 @@ type Progress = Analytics['students'][number]['status']
 const progress: Record<Progress, { label: string; tone: Parameters<typeof badge>[0] }> = {
   not_started: { label: 'Chưa làm', tone: 'danger' },
   in_progress: { label: 'Đang làm', tone: 'info' },
+  pending_review: { label: 'Chờ chấm', tone: 'warning' },
   submitted: { label: 'Đã nộp', tone: 'success' },
   invalidated: { label: 'Bị huỷ', tone: 'neutral' },
 }
@@ -245,7 +246,10 @@ function AnalyticsSection({ id }: { id: number }) {
       {(data) => (
         <>
           <section className="grid gap-4 sm:grid-cols-3" aria-label="Tổng quan">
-            <Stat label="Đã nộp" value={`${data.submittedCount} / ${data.studentCount}`} />
+            <Stat
+              label={data.pendingReviewCount > 0 ? `Đã nộp · ${data.pendingReviewCount} bài chờ chấm` : 'Đã nộp'}
+              value={`${data.submittedCount} / ${data.studentCount}`}
+            />
             <Stat label="Đang làm" value={String(data.inProgressCount)} />
             <Stat label="Điểm trung bình" value={data.averageScore === null ? '—' : `${data.averageScore} / 100`} />
           </section>
@@ -273,7 +277,16 @@ function AnalyticsSection({ id }: { id: number }) {
                 <tbody>
                   {data.students.map((s) => (
                     <tr key={s.studentId} className="border-t border-border">
-                      <td className="px-5 py-2.5 text-ink">{s.name}</td>
+                      <td className="px-5 py-2.5 text-ink">
+                        {/* Handed-in attempts open for reading and grading the essays. */}
+                        {s.attemptId !== null && (s.status === 'submitted' || s.status === 'pending_review') ? (
+                          <Link to={`/assignments/${id}/attempts/${s.attemptId}`} className={link}>
+                            {s.name}
+                          </Link>
+                        ) : (
+                          s.name
+                        )}
+                      </td>
                       <td className="px-2 py-2.5">
                         <span className={badge(progress[s.status].tone)}>{progress[s.status].label}</span>
                       </td>

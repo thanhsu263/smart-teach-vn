@@ -93,6 +93,19 @@ class GradingTest {
         assertThat(Grading.score(correct, total)).isEqualTo(expected);
     }
 
+    @Test
+    void essayIsTextOfAtMost5000CharactersAndNeverAutoGraded() {
+        QuestionResponse essay = new QuestionResponse(0, QuestionKind.ESSAY, "?", 20, false, List.of(), List.of(),
+                List.of());
+        assertThat(Grading.checkShape(essay, json("\"Bài làm\""))).isNull();
+        assertThat(Grading.checkShape(essay, json("\" \""))).isNotNull();
+        assertThat(Grading.checkShape(essay, JSON.getNodeFactory().stringNode("x".repeat(5001)))).isNotNull();
+        assertThat(Grading.isAutoGraded(QuestionKind.ESSAY)).isFalse();
+        assertThat(Grading.isAutoGraded(QuestionKind.SHORT_TEXT)).isTrue();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Grading.isCorrect(essay, json("\"x\"")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static JsonNode json(String value) {
         return JSON.readTree(value);
     }

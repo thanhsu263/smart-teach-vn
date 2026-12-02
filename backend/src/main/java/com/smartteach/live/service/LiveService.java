@@ -6,6 +6,7 @@ import com.smartteach.live.dto.JoinResponse;
 import com.smartteach.live.dto.LiveState;
 import com.smartteach.live.dto.PlayerView;
 import com.smartteach.quiz.dto.QuizResponse;
+import com.smartteach.quiz.service.Grading;
 import com.smartteach.quiz.service.QuizService;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -69,6 +70,10 @@ public class LiveService implements MeterBinder {
         QuizResponse quiz = quizService.get(ownerId, quizId);
         if (quiz.questions().isEmpty()) {
             throw ApiException.conflict("The quiz has no questions");
+        }
+        // A live game reveals the answer after each question; nobody can grade an essay that fast.
+        if (quiz.questions().stream().anyMatch(q -> !Grading.isAutoGraded(q.kind()))) {
+            throw ApiException.conflict("Essay questions cannot be played live");
         }
         rooms.values().stream()
                 .filter(room -> room.ownerId().equals(ownerId) && room.status() != LiveStatus.ENDED)
