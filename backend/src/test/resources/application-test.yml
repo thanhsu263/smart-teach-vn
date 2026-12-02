@@ -10,6 +10,10 @@ app:
   mail:
     # Tests send queued mails themselves (IntegrationTest.sendQueuedMails), never in the background.
     outbox-delay: 1h
+  ai:
+    # Canned drafts: CI never calls the real AI API.
+    provider: fake
+    daily-quota: 3
   jobs:
     # Never fires during a test run; tests call AssignmentDeadlineJob.run() directly.
     deadline-initial-delay: 24h

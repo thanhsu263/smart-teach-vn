@@ -27,6 +27,7 @@
 		<archunit.version>1.5.1</archunit.version>
 		<poi.version>6.0.0</poi.version>
 		<aws-sdk.version>2.46.7</aws-sdk.version>
+		<anthropic.version>3.16.0</anthropic.version>
 	</properties>
 
 	<dependencyManagement>
@@ -135,6 +136,12 @@
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>url-connection-client</artifactId>
+		</dependency>
+		<!-- Claude API for AI question drafts (Phase 19), used only when app.ai.provider=claude. -->
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>${anthropic.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>

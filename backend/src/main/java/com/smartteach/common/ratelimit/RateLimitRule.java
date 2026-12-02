@@ -13,5 +13,7 @@ public enum RateLimitRule {
     RESET_PASSWORD,
     /** Per IP. A whole class often shares one school IP, so these limits are generous. */
     STUDENT_START,
-    LIVE_JOIN
+    LIVE_JOIN,
+    /** Per teacher, on top of the daily quota: stops a burst of paid AI calls. */
+    AI_GENERATE
 }
