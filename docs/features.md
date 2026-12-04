@@ -513,6 +513,39 @@ flowchart LR
   sorted set `live:rooms`: the save script removes a room when its game ends and otherwise
   scores it by its expiry time, so idle rooms that expired are not counted either.
 
+## Classroom tools
+
+`/tools` is open to everyone: a teacher can project it in class without signing in. Seven tools
+are built in: a name picker wheel, random groups, a countdown and stopwatch, a noise meter,
+a seating plan, dice / coin / number draw, and a QR code maker.
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/public/tools` | Enabled tools in order; tools the caller may not use come back `locked` without their URL |
+| `GET`/`POST /api/admin/tools` | All tools (also turned-off ones) / add a link or embed tool (201) |
+| `PUT`/`DELETE /api/admin/tools/{id}` | Rename, change access, turn on or off (409 when changed elsewhere) / delete a link or embed (built-in tools can only be turned off) |
+| `PUT /api/admin/tools/order` | `{"ids": [...]}` with every tool once |
+| `GET`/`PUT /api/admin/settings` | `{"userToolsEnabled": true}`, the switch that will let teachers add their own tools |
+
+How it works:
+
+- **Everything runs in the browser.** The class list, the timer and the seating plan are kept in
+  `localStorage`; nothing is sent to the server. The noise meter reads the microphone with the
+  Web Audio API (RMS of the waveform in decibels) and records nothing. The QR code is drawn
+  on a canvas.
+- **A registry in the database, the code in the frontend.** The `tools` table holds the order,
+  the name and who may use each tool. A `built_in` row points to a React component by its slug;
+  each component is a lazy chunk, so the QR library loads only on the QR page. The frontend
+  keeps a copy of the built-in list and shows it while the free-tier backend is still waking
+  up.
+- **Access:** `public` (anyone), `account` (signed in) or `pro`. Pro plans do not exist yet, so
+  for now only admins can open `pro` tools. A locked built-in tool is hidden by the frontend
+  only, since its code is public anyway. For a locked link or embed the server leaves out
+  the URL.
+- **Links and embeds** must be `https://`. An embed is shown in a sandboxed iframe with
+  `referrerpolicy="no-referrer"`. Only hosts in `TOOLS_EMBED_HOSTS` may be embedded, so an
+  admin cannot frame an arbitrary page by mistake.
+
 ## UI
 
 The frontend uses no UI kit: a small set of components written for this project on top of

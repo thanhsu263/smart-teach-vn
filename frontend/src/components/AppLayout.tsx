@@ -9,6 +9,7 @@ const links: { to: string; label: string; icon: IconName; adminOnly?: boolean }[
   { to: '/classes', label: 'Lớp học', icon: 'classes' },
   { to: '/quizzes', label: 'Quiz', icon: 'quiz' },
   { to: '/assignments', label: 'Bài tập', icon: 'assignment' },
+  { to: '/tools', label: 'Tiện ích', icon: 'tools' },
   { to: '/admin', label: 'Quản trị', icon: 'admin', adminOnly: true },
 ]
 

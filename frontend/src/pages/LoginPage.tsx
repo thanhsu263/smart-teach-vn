@@ -54,6 +54,12 @@ export function LoginPage() {
           <Link to="/play" className={link}>
             chơi quiz trực tiếp
           </Link>
+          <span className="mt-2 block">
+            <Link to="/tools" className={link}>
+              Tiện ích lớp học
+            </Link>{' '}
+            dùng được không cần tài khoản
+          </span>
         </>
       }
     >

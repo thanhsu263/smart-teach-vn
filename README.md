@@ -67,6 +67,9 @@ Student pages and the phone layout (375×812):
 - **[Live quiz](docs/features.md#live-quiz):** students join with a PIN, points depend on
   correctness and speed, state is pushed over WebSocket (STOMP). Rooms live in Redis, so the
   backend can run as [several instances](docs/features.md#several-instances).
+- **[Classroom tools](docs/features.md#classroom-tools):** a public `/tools` page (name picker
+  wheel, groups, timer, noise meter, seating plan, dice and draws, QR codes) that runs in the
+  browser without an account; admins order and lock the tools and add links or embeds.
 - **Background jobs:** deadline grading, reminder and summary emails through a transactional
   outbox, and deletion of student data after 90 days.
 - **[Excel import / export](docs/features.md#excel-import-and-export)** of student lists, quiz

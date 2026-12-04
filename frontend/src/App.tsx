@@ -7,6 +7,7 @@ import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { AttemptPage } from './student/AttemptPage'
 import { StartPage } from './student/StartPage'
+import { ToolsLayout } from './tools/ToolsLayout'
 
 // Pages people open straight from a link (login, a student's code) are in the main bundle, so they
 // render after one download. Pages reached inside the teacher app, and the live quiz with its
@@ -28,6 +29,8 @@ const pages = {
   admin: () => import('./admin/AdminPage').then((m) => ({ Component: m.AdminPage })),
   host: () => import('./live/HostPage').then((m) => ({ Component: m.HostPage })),
   play: () => import('./live/PlayPage').then((m) => ({ Component: m.PlayPage })),
+  tools: () => import('./tools/ToolsPage').then((m) => ({ Component: m.ToolsPage })),
+  tool: () => import('./tools/ToolPage').then((m) => ({ Component: m.ToolPage })),
 }
 
 const router = createBrowserRouter([
@@ -77,6 +80,14 @@ const router = createBrowserRouter([
       { path: '/attempts/:id', element: <AttemptPage /> },
       { path: '/play', lazy: pages.play },
       { path: '/play/:pin', lazy: pages.play },
+      // Classroom tools: open to everyone, inside the app shell for a signed-in teacher.
+      {
+        element: <ToolsLayout />,
+        children: [
+          { path: '/tools', lazy: pages.tools },
+          { path: '/tools/:slug', lazy: pages.tool },
+        ],
+      },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

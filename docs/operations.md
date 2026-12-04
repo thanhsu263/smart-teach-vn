@@ -26,6 +26,7 @@ Configuration, deployment, security and background jobs. Back to the [README](..
 | `APP_FRONTEND_URL` | backend | Base URL of the link in the reset mail (default `http://localhost:5173`) |
 | `METRICS_PASSWORD` | backend | Password of the `prometheus` user for `/actuator/prometheus`; empty keeps the endpoint closed |
 | `RATE_LIMIT_ENABLED` | backend | `true` by default; `false` turns the rate limits off (e.g. load tests) |
+| `TOOLS_EMBED_HOSTS` | backend | Comma-separated hosts an admin may embed on `/tools` in an iframe (default: YouTube, Google Docs, GeoGebra, PhET, Wordwall, Quizlet) |
 | `STORAGE_ENDPOINT` | backend | S3 API of the file store: `http://localhost:9000` (RustFS container) or `https://<account-id>.r2.cloudflarestorage.com` |
 | `STORAGE_REGION` | backend | `us-east-1` for RustFS, `auto` for R2 |
 | `STORAGE_BUCKET` | backend | Bucket for essay files (private); empty turns file uploads off |
