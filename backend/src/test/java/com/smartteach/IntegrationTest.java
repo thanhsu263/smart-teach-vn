@@ -36,7 +36,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 // Tests turn metric export off by default; MetricsIntegrationTest reads /actuator/prometheus.
 @AutoConfigureMetrics
 @ActiveProfiles("test")
-@Import({TestcontainersConfiguration.class, TestMailConfiguration.class})
+@Import({TestcontainersConfiguration.class, TestMailConfiguration.class, TestGoogleConfiguration.class})
 public abstract class IntegrationTest {
 
     @Autowired

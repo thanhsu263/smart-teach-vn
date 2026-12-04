@@ -17,6 +17,7 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379
     JWT_SECRET: ${JWT_SECRET:-}
     CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     SPRING_PROFILES_ACTIVE: demo
     DEMO_EMAIL: ${DEMO_EMAIL:-demo@smartteach.vn}
     DEMO_PASSWORD: ${DEMO_PASSWORD:-}

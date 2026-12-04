@@ -53,6 +53,9 @@ services:
         value: "true"
       - key: AUTH_COOKIE_SAME_SITE
         value: Lax
+      # OAuth client ID for "Sign in with Google" (docs/operations.md#google-sign-in); empty hides the button.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       # A suspended free database takes a few seconds to wake up: keep retrying at startup.
       - key: SPRING_FLYWAY_CONNECTRETRIES
         value: "10"

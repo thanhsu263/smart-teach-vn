@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { useAuth } from '../auth/auth-context'
+import { GoogleSignIn } from '../auth/GoogleSignIn'
 import { AuthCard, Field, FormError, SubmitButton } from '../components/form'
 import { ColdStartHint } from '../components/states'
 import { link } from '../components/ui'
@@ -50,6 +51,7 @@ export function RegisterPage() {
 
   return (
     <AuthCard title="Tạo tài khoản giáo viên" description="Miễn phí, dùng ngay sau khi đăng ký">
+      <GoogleSignIn text="signup_with" onSignedIn={() => navigate('/', { replace: true })} />
       <form className="space-y-4" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))}>
         <FormError message={errorMessage} />
         <Field

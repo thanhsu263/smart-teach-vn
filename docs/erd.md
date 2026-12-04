@@ -26,7 +26,8 @@ erDiagram
     users {
         bigint id PK
         varchar email UK
-        varchar password_hash "BCrypt"
+        varchar password_hash "BCrypt, null for Google-only accounts"
+        varchar google_sub UK "Google account id"
         varchar full_name
         varchar role "TEACHER | ADMIN"
         timestamptz pro_until "Pro while in the future"
@@ -145,7 +146,9 @@ erDiagram
 Rules enforced by the database:
 
 - `users`: unique index on `lower(email)`, so two emails that differ only in case cannot both
-  be registered (the service also lower-cases emails before saving them).
+  be registered (the service also lower-cases emails before saving them). `google_sub` is
+  unique, and `CHECK (password_hash IS NOT NULL OR google_sub IS NOT NULL)` keeps every account
+  able to sign in.
 - `attempts`: partial unique index on `(assignment_id, student_id) WHERE status = 'in_progress'`,
   so one student cannot have two attempts in progress for the same assignment, even when two
   "start" requests arrive at the same time.

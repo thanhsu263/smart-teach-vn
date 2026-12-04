@@ -9,7 +9,8 @@ public record AuthProperties(
         String jwtSecret,
         Duration accessTokenTtl,
         Duration refreshTokenTtl,
-        Cookie cookie) {
+        Cookie cookie,
+        String googleClientId) {
 
     public record Cookie(String name, String path, boolean secure, String sameSite) {
     }

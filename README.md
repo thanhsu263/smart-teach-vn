@@ -52,7 +52,8 @@ Student pages and the phone layout (375×812):
 ## Features
 
 - **Auth:** 15-minute JWT access token, rotating refresh token in an `HttpOnly` cookie with
-  reuse detection, roles `TEACHER` / `ADMIN`, password reset by email.
+  reuse detection, roles `TEACHER` / `ADMIN`, password reset by email, sign in with Google
+  (ID token checked against Google's keys, account linked by verified email).
 - **Classes and students:** add many students at once; each gets a one-time-shown access code.
 - **Quizzes:** five question kinds (single, multiple, true/false, short text with
   accent-insensitive matching, essay), validated per kind, and a searchable

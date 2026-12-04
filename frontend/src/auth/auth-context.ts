@@ -16,6 +16,8 @@ export interface AuthState {
   loading: boolean
   login: (input: LoginInput) => Promise<void>
   register: (input: RegisterInput) => Promise<void>
+  /** Signs in with the ID token Google's button hands back; creates the account the first time. */
+  loginWithGoogle: (credential: string) => Promise<void>
   logout: () => Promise<void>
   /** After the user changed their own account, e.g. settings. */
   updateUser: (user: User) => void

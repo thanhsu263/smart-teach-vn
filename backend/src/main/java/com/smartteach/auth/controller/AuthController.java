@@ -1,8 +1,10 @@
 package com.smartteach.auth.controller;
 
 import com.smartteach.auth.config.AuthProperties;
+import com.smartteach.auth.dto.AuthProvidersResponse;
 import com.smartteach.auth.dto.AuthResponse;
 import com.smartteach.auth.dto.ForgotPasswordRequest;
+import com.smartteach.auth.dto.GoogleLoginRequest;
 import com.smartteach.auth.dto.LoginRequest;
 import com.smartteach.auth.dto.RegisterRequest;
 import com.smartteach.auth.dto.ResetPasswordRequest;
@@ -23,6 +25,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -59,6 +62,22 @@ public class AuthController {
         // Per IP and email together: a stranger guessing passwords cannot lock the real user out.
         rateLimiter.check(RateLimitRule.LOGIN, ip + "|" + request.email().strip());
         return withRefreshCookie(HttpStatus.OK, authService.login(request));
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Sign in with Google",
+            description = "Body: the ID token from Google's button. Links an account with the same email, "
+                    + "or creates a teacher account. 503 when GOOGLE_CLIENT_ID is not set.")
+    public ResponseEntity<AuthResponse> google(@Valid @RequestBody GoogleLoginRequest request,
+                                               HttpServletRequest http) {
+        rateLimiter.check(RateLimitRule.AUTH_IP, http.getRemoteAddr());
+        return withRefreshCookie(HttpStatus.OK, authService.loginWithGoogle(request.credential()));
+    }
+
+    @GetMapping("/providers")
+    @Operation(summary = "Sign-in options for the login page (Google's client ID, or null when off)")
+    public AuthProvidersResponse providers() {
+        return new AuthProvidersResponse(authService.googleClientId());
     }
 
     @PostMapping("/refresh")

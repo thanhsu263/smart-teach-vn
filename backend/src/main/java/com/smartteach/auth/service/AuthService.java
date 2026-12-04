@@ -3,6 +3,7 @@ package com.smartteach.auth.service;
 import com.smartteach.auth.dto.AuthResponse;
 import com.smartteach.auth.dto.LoginRequest;
 import com.smartteach.auth.dto.RegisterRequest;
+import com.smartteach.auth.service.GoogleIdTokenVerifier.GoogleIdentity;
 import com.smartteach.auth.service.RefreshTokenService.IssuedToken;
 import com.smartteach.auth.service.RefreshTokenService.Rotation;
 import com.smartteach.common.exception.ApiException;
@@ -15,6 +16,7 @@ import java.time.Clock;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,17 +32,20 @@ public class AuthService {
     private final TokenService tokenService;
     private final RefreshTokenService refreshTokenService;
     private final UserMapper userMapper;
+    private final GoogleIdTokenVerifier googleVerifier;
     private final Clock clock;
     /** Compared against when the email is unknown, so both cases take the same time. */
     private final String dummyHash;
 
     public AuthService(UserService userService, PasswordEncoder passwordEncoder, TokenService tokenService,
-                       RefreshTokenService refreshTokenService, UserMapper userMapper, Clock clock) {
+                       RefreshTokenService refreshTokenService, UserMapper userMapper,
+                       GoogleIdTokenVerifier googleVerifier, Clock clock) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
         this.refreshTokenService = refreshTokenService;
         this.userMapper = userMapper;
+        this.googleVerifier = googleVerifier;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode("timing-equaliser-not-a-real-password");
     }
@@ -72,7 +77,10 @@ public class AuthService {
 
     @Transactional
     public AuthResult login(LoginRequest request) {
-        Optional<User> user = userService.findByEmail(normalizeEmail(request.email()));
+        // An account made with Google has no password: treat it like an unknown email, otherwise the
+        // dummy hash below would let anyone who knows its text in.
+        Optional<User> user = userService.findByEmail(normalizeEmail(request.email()))
+                .filter(u -> u.getPasswordHash() != null);
         boolean valid = !tooLong(request.password())
                 && passwordEncoder.matches(request.password(), user.map(User::getPasswordHash).orElse(dummyHash))
                 && user.isPresent();
@@ -80,6 +88,46 @@ public class AuthService {
             throw ApiException.unauthorized("Invalid email or password");
         }
         return issueTokens(user.get());
+    }
+
+    /**
+     * Sign in with a Google ID token. The account is found by Google's id; the first time, an account
+     * with the same email is linked (Google has checked the email belongs to this person), otherwise a
+     * teacher account without a password is created.
+     */
+    @Transactional
+    public AuthResult loginWithGoogle(String idToken) {
+        if (!googleVerifier.enabled()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Google sign-in is not enabled on this server");
+        }
+        GoogleIdentity google = googleVerifier.verify(idToken);
+        if (google.email() == null || !google.emailVerified()) {
+            throw ApiException.unauthorized("Google has not verified this account's email");
+        }
+        User user = userService.findByGoogleSub(google.sub()).orElseGet(() -> linkOrCreate(google));
+        return issueTokens(user);
+    }
+
+    public String googleClientId() {
+        return googleVerifier.clientId();
+    }
+
+    private User linkOrCreate(GoogleIdentity google) {
+        String email = normalizeEmail(google.email());
+        User user = userService.findByEmail(email).orElse(null);
+        if (user == null) {
+            user = new User(email, null, displayName(google.name(), email), Role.TEACHER, clock.instant());
+        } else if (user.getGoogleSub() != null) {
+            // The Google account's email changed hands: the old Google account still owns this login.
+            throw ApiException.conflict("This email is already linked to another Google account");
+        }
+        user.setGoogleSub(google.sub());
+        try {
+            return userService.save(user);
+        } catch (DataIntegrityViolationException e) {
+            // Two first sign-ins at the same moment: the unique indexes decide, the retry finds the account.
+            throw ApiException.conflict("Sign-in is already in progress, try again");
+        }
     }
 
     // Not @Transactional: rotate() has its own transaction that must commit even when it throws.
@@ -104,6 +152,12 @@ public class AuthService {
     private AuthResponse accessResponse(User user) {
         return new AuthResponse(tokenService.createAccessToken(user), tokenService.accessTokenTtlSeconds(),
                 userMapper.toResponse(user, clock.instant()));
+    }
+
+    /** Google's name, or the part of the email before "@" when the profile has none. */
+    private static String displayName(String name, String email) {
+        String value = name == null || name.isBlank() ? email.substring(0, email.indexOf('@')) : name.strip();
+        return value.length() > 100 ? value.substring(0, 100) : value;
     }
 
     private static boolean tooLong(String password) {

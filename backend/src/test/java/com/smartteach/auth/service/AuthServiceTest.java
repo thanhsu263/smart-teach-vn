@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.smartteach.auth.dto.LoginRequest;
 import com.smartteach.auth.dto.RegisterRequest;
+import com.smartteach.auth.service.GoogleIdTokenVerifier.GoogleIdentity;
 import com.smartteach.common.exception.ApiException;
 import com.smartteach.user.dto.UserResponse;
 import com.smartteach.user.entity.Role;
@@ -36,6 +37,7 @@ class AuthServiceTest {
     private final TokenService tokenService = mock(TokenService.class);
     private final RefreshTokenService refreshTokenService = mock(RefreshTokenService.class);
     private final UserMapper userMapper = mock(UserMapper.class);
+    private final GoogleIdTokenVerifier googleVerifier = mock(GoogleIdTokenVerifier.class);
     private AuthService service;
 
     @BeforeEach
@@ -50,7 +52,7 @@ class AuthServiceTest {
                     null, false);
         });
         service = new AuthService(userService, passwordEncoder, tokenService, refreshTokenService, userMapper,
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                googleVerifier, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -118,6 +120,87 @@ class AuthServiceTest {
     }
 
     @Test
+    void passwordLoginIsRefusedForAccountWithoutPassword() {
+        User user = new User("g@example.com", null, "G", Role.TEACHER, NOW);
+        when(userService.findByEmail("g@example.com")).thenReturn(Optional.of(user));
+        // Even the dummy hash's own text must not get in.
+        when(passwordEncoder.matches(anyString(), anyString())).thenReturn(true);
+
+        assertStatus(() -> service.login(new LoginRequest("g@example.com", "anything")), HttpStatus.UNAUTHORIZED);
+        verify(refreshTokenService, never()).issue(any());
+    }
+
+    @Test
+    void googleSignInIsUnavailableWithoutClientId() {
+        when(googleVerifier.enabled()).thenReturn(false);
+
+        assertStatus(() -> service.loginWithGoogle("token"), HttpStatus.SERVICE_UNAVAILABLE);
+        verify(googleVerifier, never()).verify(any());
+    }
+
+    @Test
+    void googleSignInNeedsAVerifiedEmail() {
+        givenGoogle(new GoogleIdentity("sub-1", "g@example.com", false, "G"));
+
+        assertStatus(() -> service.loginWithGoogle("token"), HttpStatus.UNAUTHORIZED);
+        verify(refreshTokenService, never()).issue(any());
+    }
+
+    @Test
+    void googleSignInFindsAccountByGoogleId() {
+        User user = new User("old@example.com", null, "G", Role.TEACHER, NOW);
+        givenGoogle(new GoogleIdentity("sub-1", "new@example.com", true, "G"));
+        when(userService.findByGoogleSub("sub-1")).thenReturn(Optional.of(user));
+
+        service.loginWithGoogle("token");
+
+        verify(refreshTokenService).issue(user);
+        verify(userService, never()).findByEmail(any());
+        verify(userService, never()).save(any());
+    }
+
+    @Test
+    void firstGoogleSignInLinksAccountWithSameEmail() {
+        User user = new User("t@example.com", "stored-hash", "T", Role.TEACHER, NOW);
+        givenGoogle(new GoogleIdentity("sub-1", "T@Example.com", true, "Google name"));
+        when(userService.findByEmail("t@example.com")).thenReturn(Optional.of(user));
+        when(userService.save(user)).thenReturn(user);
+
+        service.loginWithGoogle("token");
+
+        assertThat(user.getGoogleSub()).isEqualTo("sub-1");
+        assertThat(user.getPasswordHash()).isEqualTo("stored-hash");
+        assertThat(user.getFullName()).isEqualTo("T");
+        verify(refreshTokenService).issue(user);
+    }
+
+    @Test
+    void googleSignInRefusesEmailLinkedToAnotherGoogleAccount() {
+        User user = new User("t@example.com", "stored-hash", "T", Role.TEACHER, NOW);
+        user.setGoogleSub("sub-old");
+        givenGoogle(new GoogleIdentity("sub-new", "t@example.com", true, "T"));
+        when(userService.findByEmail("t@example.com")).thenReturn(Optional.of(user));
+
+        assertStatus(() -> service.loginWithGoogle("token"), HttpStatus.CONFLICT);
+        verify(userService, never()).save(any());
+    }
+
+    @Test
+    void firstGoogleSignInWithNewEmailCreatesTeacherWithoutPassword() {
+        givenGoogle(new GoogleIdentity("sub-1", "new@example.com", true, " "));
+        when(userService.findByEmail("new@example.com")).thenReturn(Optional.empty());
+        when(userService.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        AuthService.AuthResult result = service.loginWithGoogle("token");
+
+        assertThat(result.response().user().role()).isEqualTo(Role.TEACHER);
+        // No name in the Google profile: the part of the email before "@".
+        assertThat(result.response().user().fullName()).isEqualTo("new");
+        verify(userService).save(org.mockito.ArgumentMatchers.argThat(
+                u -> u.getPasswordHash() == null && "sub-1".equals(u.getGoogleSub())));
+    }
+
+    @Test
     void refreshWithoutCookieIsUnauthorized() {
         assertStatus(() -> service.refresh(null), HttpStatus.UNAUTHORIZED);
         assertStatus(() -> service.refresh(" "), HttpStatus.UNAUTHORIZED);
@@ -127,6 +210,11 @@ class AuthServiceTest {
     void logoutWithoutCookieDoesNothing() {
         service.logout(null);
         verify(refreshTokenService, never()).revoke(any());
+    }
+
+    private void givenGoogle(GoogleIdentity identity) {
+        when(googleVerifier.enabled()).thenReturn(true);
+        when(googleVerifier.verify("token")).thenReturn(identity);
     }
 
     private static void assertStatus(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, HttpStatus status) {
