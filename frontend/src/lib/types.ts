@@ -7,6 +7,10 @@ export interface User {
   role: Role
   /** Assignment reminder and summary mails; password reset mails are always sent. */
   emailNotifications: boolean
+  /** End of the paid plan; null if never bought or removed. */
+  proUntil: string | null
+  /** Pro right now; admins always are. */
+  pro: boolean
 }
 
 export interface AuthResponse {

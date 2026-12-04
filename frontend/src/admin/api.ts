@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import type { KeepAliveStatus } from '../lib/types'
+import type { KeepAliveStatus, Page, Role } from '../lib/types'
 import type { ToolAccess, ToolKind } from '../tools/api'
 
 export interface AdminTool {
@@ -40,7 +40,18 @@ export interface AppSettings {
   userToolsEnabled: boolean
 }
 
+export interface AdminUser {
+  id: number
+  email: string
+  fullName: string
+  role: Role
+  createdAt: string
+  proUntil: string | null
+  pro: boolean
+}
+
 export const adminKeys = {
+  users: (q: string, page: number) => ['admin', 'users', q, page] as const,
   keepAlive: ['admin', 'keep-alive'] as const,
   tools: ['admin', 'tools'] as const,
   settings: ['admin', 'settings'] as const,
@@ -62,4 +73,10 @@ export const adminApi = {
 
   settings: async () => (await api.get<AppSettings>('/api/admin/settings')).data,
   setSettings: async (settings: AppSettings) => (await api.put<AppSettings>('/api/admin/settings', settings)).data,
+
+  users: async (q: string, page: number) =>
+    (await api.get<Page<AdminUser>>('/api/admin/users', { params: { q, page, size: 10 } })).data,
+  grantPro: async ({ id, days }: { id: number; days: number }) =>
+    (await api.post<AdminUser>(`/api/admin/users/${id}/pro`, { days })).data,
+  revokePro: async (id: number) => (await api.delete<AdminUser>(`/api/admin/users/${id}/pro`)).data,
 }

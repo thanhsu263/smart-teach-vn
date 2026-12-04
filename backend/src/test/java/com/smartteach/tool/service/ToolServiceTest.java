@@ -17,6 +17,7 @@ import com.smartteach.tool.entity.ToolAccess;
 import com.smartteach.tool.entity.ToolKind;
 import com.smartteach.tool.repository.ToolRepository;
 import com.smartteach.tool.service.ToolService.Viewer;
+import com.smartteach.user.service.UserService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -29,6 +30,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class ToolServiceTest {
@@ -39,26 +41,28 @@ class ToolServiceTest {
     @Mock
     SettingsService settingsService;
 
+    @Mock
+    UserService userService;
+
     ToolService service;
 
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"), ZoneOffset.UTC);
-        service = new ToolService(toolRepository, settingsService,
-                new ToolProperties(List.of("docs.google.com", "www.youtube.com")), clock);
+        service = new ToolService(toolRepository, null, settingsService, userService,
+                new ToolProperties(List.of("docs.google.com", "www.youtube.com")), JsonMapper.shared(), clock);
     }
 
     @Test
     void accessRules() {
         Viewer teacher = new Viewer(true, false);
-        Viewer admin = new Viewer(true, true);
+        Viewer pro = new Viewer(true, true);
 
         assertThat(ToolService.canUse(ToolAccess.PUBLIC, Viewer.ANONYMOUS)).isTrue();
         assertThat(ToolService.canUse(ToolAccess.ACCOUNT, Viewer.ANONYMOUS)).isFalse();
         assertThat(ToolService.canUse(ToolAccess.ACCOUNT, teacher)).isTrue();
-        // No Pro plans yet: only admins pass.
         assertThat(ToolService.canUse(ToolAccess.PRO, teacher)).isFalse();
-        assertThat(ToolService.canUse(ToolAccess.PRO, admin)).isTrue();
+        assertThat(ToolService.canUse(ToolAccess.PRO, pro)).isTrue();
     }
 
     @Test

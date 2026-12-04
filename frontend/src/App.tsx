@@ -31,6 +31,8 @@ const pages = {
   play: () => import('./live/PlayPage').then((m) => ({ Component: m.PlayPage })),
   tools: () => import('./tools/ToolsPage').then((m) => ({ Component: m.ToolsPage })),
   tool: () => import('./tools/ToolPage').then((m) => ({ Component: m.ToolPage })),
+  pricing: () => import('./billing/PricingPage').then((m) => ({ Component: m.PricingPage })),
+  checkout: () => import('./billing/CheckoutPage').then((m) => ({ Component: m.CheckoutPage })),
 }
 
 const router = createBrowserRouter([
@@ -64,6 +66,8 @@ const router = createBrowserRouter([
               { path: '/assignments/:id/edit', lazy: pages.assignmentEditor },
               { path: '/assignments/:id/attempts/:attemptId', lazy: pages.attemptReview },
               { path: '/account', lazy: pages.account },
+              { path: '/pricing', lazy: pages.pricing },
+              { path: '/billing/checkout/:code', lazy: pages.checkout },
               { path: '/admin', lazy: pages.admin },
             ],
           },

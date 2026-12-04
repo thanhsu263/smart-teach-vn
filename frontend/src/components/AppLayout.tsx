@@ -10,6 +10,7 @@ const links: { to: string; label: string; icon: IconName; adminOnly?: boolean }[
   { to: '/quizzes', label: 'Quiz', icon: 'quiz' },
   { to: '/assignments', label: 'Bài tập', icon: 'assignment' },
   { to: '/tools', label: 'Tiện ích', icon: 'tools' },
+  { to: '/pricing', label: 'Gói Pro', icon: 'star' },
   { to: '/admin', label: 'Quản trị', icon: 'admin', adminOnly: true },
 ]
 
@@ -89,7 +90,7 @@ export function AppLayout() {
             >
               <span className="hidden text-right text-sm leading-tight sm:block">
                 <span className="block font-semibold text-ink">{user?.fullName}</span>
-                <span className="text-ink-muted">{admin ? 'Quản trị viên' : 'Giáo viên'}</span>
+                <span className="text-ink-muted">{admin ? 'Quản trị viên' : user?.pro ? 'Giáo viên · Pro' : 'Giáo viên'}</span>
               </span>
               <span
                 aria-hidden="true"
