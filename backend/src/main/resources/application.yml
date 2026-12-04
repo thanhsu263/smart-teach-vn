@@ -145,6 +145,13 @@ app:
   tools:
     # Hosts an admin may show inside an iframe on /tools. Links (new tab) may go to any https site.
     embed-hosts: ${TOOLS_EMBED_HOSTS:www.youtube.com,www.youtube-nocookie.com,docs.google.com,www.geogebra.org,phet.colorado.edu,wordwall.net,quizlet.com}
+  billing:
+    # Fake payment page where "Pay" succeeds without money: on for local runs and the public demo.
+    # application-prod.yml turns it off unless BILLING_FAKE_GATEWAY=true. Off = plans are shown,
+    # buying says "contact the admin", and admins give Pro by hand.
+    fake-gateway: ${BILLING_FAKE_GATEWAY:true}
+    # A pending order can be paid for this long.
+    order-ttl: 1h
   keep-alive:
     # Base URL the keep-alive job pings while an admin has it switched on.
     # Render sets RENDER_EXTERNAL_URL itself; empty locally, so the job does nothing.

@@ -10,6 +10,8 @@ erDiagram
     users ||--o{ classes : "owns"
     users ||--o{ quizzes : "owns"
     users ||--o{ assignments : "owns"
+    users ||--o{ pro_orders : "buys"
+    users ||--o{ tool_data : "saves"
     classes ||--o{ students : "has"
     classes ||--o{ assignments : "receives"
     quizzes ||--o{ questions : "has"
@@ -27,6 +29,25 @@ erDiagram
         varchar password_hash "BCrypt"
         varchar full_name
         varchar role "TEACHER | ADMIN"
+        timestamptz pro_until "Pro while in the future"
+    }
+    pro_orders {
+        bigint id PK
+        varchar code UK "12 hex"
+        bigint user_id FK
+        varchar plan "pro_month | pro_year | NULL"
+        int days
+        int amount_vnd
+        varchar provider "fake | admin"
+        varchar status "pending | paid | cancelled"
+        timestamptz paid_at
+    }
+    tool_data {
+        bigint id PK
+        bigint user_id FK
+        varchar tool_slug FK "tools.slug"
+        jsonb data
+        bigint version
     }
     refresh_tokens {
         bigint id PK
@@ -142,4 +163,5 @@ Rules enforced by the database:
 Tables outside the diagram (no foreign keys): `tools`, the [classroom tools](features.md#classroom-tools)
 registry, checks the slug format (`^[a-z0-9]+(-[a-z0-9]+)*$`), the kind and access values and
 "built-in tools have no URL, the others an `https://` one". `system_settings` is a single row of
-app-wide switches.
+app-wide switches. `tool_data` has a unique `(user_id, tool_slug)` and cascades from both;
+`pro_orders` checks that `paid_at` is set exactly when the status is `paid`.

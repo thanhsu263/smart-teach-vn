@@ -45,11 +45,21 @@ public class User {
     @Column(name = "email_notifications", nullable = false)
     private boolean emailNotifications = true;
 
+    /** Pro plan end. Changed only through UserRepository's single-statement updates, never by setter. */
+    @Setter(AccessLevel.NONE)
+    @Column(name = "pro_until", insertable = false, updatable = false)
+    private Instant proUntil;
+
     public User(String email, String passwordHash, String fullName, Role role, Instant createdAt) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.fullName = fullName;
         this.role = role;
         this.createdAt = createdAt;
+    }
+
+    /** Admins can use everything, so they count as Pro without a plan. */
+    public boolean hasPro(Instant now) {
+        return role == Role.ADMIN || (proUntil != null && proUntil.isAfter(now));
     }
 }

@@ -10,3 +10,7 @@ spring:
       # Lettuce also uses this for the connection handshake. On Render's free plan (a tenth of
       # a CPU) the first handshake during startup took longer than 2 s and the app refused to start.
       timeout: 10s
+app:
+  billing:
+    # No real money in this project: the fake gateway is only on where the demo asks for it.
+    fake-gateway: ${BILLING_FAKE_GATEWAY:false}

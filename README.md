@@ -70,6 +70,9 @@ Student pages and the phone layout (375×812):
 - **[Classroom tools](docs/features.md#classroom-tools):** a public `/tools` page (name picker
   wheel, groups, timer, noise meter, seating plan, dice and draws, QR codes) that runs in the
   browser without an account; admins order and lock the tools and add links or embeds.
+- **[Pro plans](docs/features.md#pro-plans):** 1 month (50,000đ) or 1 year (500,000đ) through a
+  fake checkout for the demo, or granted by an admin; Pro saves tool lists to the account and
+  fills them from a class.
 - **Background jobs:** deadline grading, reminder and summary emails through a transactional
   outbox, and deletion of student data after 90 days.
 - **[Excel import / export](docs/features.md#excel-import-and-export)** of student lists, quiz

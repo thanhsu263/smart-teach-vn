@@ -103,7 +103,7 @@ public class AuthService {
 
     private AuthResponse accessResponse(User user) {
         return new AuthResponse(tokenService.createAccessToken(user), tokenService.accessTokenTtlSeconds(),
-                userMapper.toResponse(user));
+                userMapper.toResponse(user, clock.instant()));
     }
 
     private static boolean tooLong(String password) {

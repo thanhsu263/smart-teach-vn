@@ -89,15 +89,88 @@ class ToolIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void proToolIsLockedForTeachersUntilPlansExist() throws Exception {
+    void proToolIsLockedForFreeTeachersAndOpenWithPro() throws Exception {
         Tool qr = slug("qr");
-        perform(signInAs(Role.ADMIN), put(ADMIN_URL + "/" + qr.getId()), updateBody("Tạo mã QR", "pro", true, qr))
+        String admin = signInAs(Role.ADMIN);
+        perform(admin, put(ADMIN_URL + "/" + qr.getId()), updateBody("Tạo mã QR", "pro", true, qr))
                 .andExpect(status().isOk());
+        String teacher = signUpTeacher();
 
-        perform(signUpTeacher(), get(PUBLIC_URL))
+        perform(teacher, get(PUBLIC_URL))
                 .andExpect(jsonPath("$.tools[?(@.slug == 'qr')].locked").value(hasItem(true)));
-        perform(signInAs(Role.ADMIN), get(PUBLIC_URL))
+        perform(admin, get(PUBLIC_URL))
                 .andExpect(jsonPath("$.tools[?(@.slug == 'qr')].locked").value(hasItem(false)));
+
+        givePro(admin, teacher);
+        perform(teacher, get(PUBLIC_URL))
+                .andExpect(jsonPath("$.tools[?(@.slug == 'qr')].locked").value(hasItem(false)));
+    }
+
+    @Test
+    void savingToolDataNeedsPro() throws Exception {
+        String teacher = signUpTeacher();
+
+        perform(teacher, get("/api/tools/spinner/data")).andExpect(status().isForbidden());
+        perform(teacher, put("/api/tools/spinner/data"), """
+                {"data":{"names":["An"]}}""").andExpect(status().isForbidden());
+        mvc.perform(get("/api/tools/spinner/data")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void proTeacherSavesAndLoadsToolData() throws Exception {
+        String teacher = signUpTeacher();
+        givePro(signInAs(Role.ADMIN), teacher);
+
+        perform(teacher, get("/api/tools/spinner/data"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data").doesNotExist())
+                .andExpect(jsonPath("$.version").doesNotExist());
+
+        perform(teacher, put("/api/tools/spinner/data"), """
+                {"data":{"names":["Nguyễn Văn An","Trần Thị Bình"],"spinner.removeWinner":true}}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(0));
+        perform(teacher, put("/api/tools/spinner/data"), """
+                {"data":{"names":["Lê Văn Cường"]},"version":0}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+
+        perform(teacher, get("/api/tools/spinner/data"))
+                .andExpect(jsonPath("$.data.names[0]").value("Lê Văn Cường"))
+                .andExpect(jsonPath("$.version").value(1));
+        // Another teacher's saved tools are separate.
+        String other = signUpTeacher();
+        givePro(signInAs(Role.ADMIN), other);
+        perform(other, get("/api/tools/spinner/data")).andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void savedToolDataRules() throws Exception {
+        String teacher = signUpTeacher();
+        givePro(signInAs(Role.ADMIN), teacher);
+        perform(teacher, put("/api/tools/timer/data"), """
+                {"data":{"timer.seconds":300}}""").andExpect(status().isOk());
+
+        // Saved from another tab since version 0 was read.
+        perform(teacher, put("/api/tools/timer/data"), """
+                {"data":{"timer.seconds":60},"version":0}""").andExpect(status().isOk());
+        perform(teacher, put("/api/tools/timer/data"), """
+                {"data":{"timer.seconds":90},"version":0}""").andExpect(status().isConflict());
+
+        perform(teacher, put("/api/tools/timer/data"), """
+                {"data":["not","an","object"],"version":1}""").andExpect(status().isBadRequest());
+        perform(teacher, put("/api/tools/no-such-tool/data"), """
+                {"data":{}}""").andExpect(status().isNotFound());
+        String big = "x".repeat(70 * 1024);
+        perform(teacher, put("/api/tools/timer/data"), """
+                {"data":{"note":"%s"},"version":1}""".formatted(big)).andExpect(status().is(413));
+    }
+
+    private void givePro(String admin, String teacher) throws Exception {
+        String me = perform(teacher, get("/api/me")).andReturn().getResponse().getContentAsString();
+        Number id = JsonPath.read(me, "$.id");
+        perform(admin, post("/api/admin/users/" + id + "/pro"), """
+                {"days":30}""").andExpect(status().isOk());
     }
 
     @Test

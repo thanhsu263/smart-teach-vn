@@ -44,9 +44,10 @@ class AuthServiceTest {
         when(tokenService.createAccessToken(any())).thenReturn("access");
         when(tokenService.accessTokenTtlSeconds()).thenReturn(900L);
         when(refreshTokenService.issue(any())).thenReturn(new RefreshTokenService.IssuedToken("refresh", NOW));
-        when(userMapper.toResponse(any())).thenAnswer(inv -> {
+        when(userMapper.toResponse(any(), any())).thenAnswer(inv -> {
             User u = inv.getArgument(0);
-            return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.isEmailNotifications());
+            return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.isEmailNotifications(),
+                    null, false);
         });
         service = new AuthService(userService, passwordEncoder, tokenService, refreshTokenService, userMapper,
                 Clock.fixed(NOW, ZoneOffset.UTC));

@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { useAuth } from '../auth/auth-context'
 import { Switch } from '../components/form'
 import { Icon } from '../components/Icon'
-import { button, label, textarea } from '../components/ui'
+import { button, label, link, muted, select, textarea } from '../components/ui'
+import { toolKeys, toolsApi } from './api'
 
 export function NamesField({ text, onChange, count }: { text: string; onChange: (text: string) => void; count: number }) {
   return (
@@ -17,6 +21,58 @@ export function NamesField({ text, onChange, count }: { text: string; onChange: 
         placeholder={'Nguyễn Minh Anh\nTrần Bảo Ngọc\n...'}
         className={textarea}
       />
+      <ClassPicker onPick={onChange} />
+    </div>
+  )
+}
+
+/** Pro: fill the list from one of the teacher's classes instead of typing the names. */
+function ClassPicker({ onPick }: { onPick: (text: string) => void }) {
+  const { user } = useAuth()
+  const id = useId()
+  const [classId, setClassId] = useState('')
+  const classes = useQuery({ queryKey: toolKeys.classes, queryFn: toolsApi.classes, enabled: !!user?.pro })
+  const load = useMutation({
+    mutationFn: toolsApi.students,
+    onSuccess: (students) => onPick(students.map((s) => s.name).join('\n')),
+  })
+
+  if (!user) return null
+  if (!user.pro) {
+    return (
+      <p className={muted}>
+        <Icon name="star" className="inline size-4 text-primary" /> Gói Pro lấy được danh sách từ lớp của bạn.{' '}
+        <Link to="/pricing" className={link}>
+          Xem gói Pro
+        </Link>
+      </p>
+    )
+  }
+  if (classes.data?.length === 0) return null
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label htmlFor={id} className="sr-only">
+        Chọn lớp để lấy danh sách
+      </label>
+      <select id={id} value={classId} onChange={(e) => setClassId(e.target.value)} className={select}>
+        <option value="">Chọn lớp…</option>
+        {classes.data?.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name} ({c.studentCount} HS)
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className={button('secondary', 'sm')}
+        disabled={!classId || load.isPending}
+        onClick={() => load.mutate(Number(classId))}
+      >
+        <Icon name="classes" />
+        {load.isPending ? 'Đang lấy…' : 'Lấy từ lớp'}
+      </button>
+      {load.isError && <span className="text-sm text-danger">Không lấy được danh sách lớp.</span>}
     </div>
   )
 }

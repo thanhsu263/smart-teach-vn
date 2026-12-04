@@ -7,14 +7,19 @@ import com.smartteach.tool.dto.AdminToolResponse;
 import com.smartteach.tool.dto.CreateToolRequest;
 import com.smartteach.tool.dto.ReorderToolsRequest;
 import com.smartteach.tool.dto.ToolCatalogResponse;
+import com.smartteach.tool.dto.ToolDataResponse;
 import com.smartteach.tool.dto.ToolResponse;
 import com.smartteach.tool.dto.UpdateToolRequest;
 import com.smartteach.tool.entity.Tool;
 import com.smartteach.tool.entity.ToolAccess;
+import com.smartteach.tool.entity.ToolData;
 import com.smartteach.tool.entity.ToolKind;
+import com.smartteach.tool.repository.ToolDataRepository;
 import com.smartteach.tool.repository.ToolRepository;
+import com.smartteach.user.service.UserService;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
@@ -22,39 +27,95 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @Service
 @RequiredArgsConstructor
 public class ToolService {
 
+    /** A saved tool holds name lists and settings; 64 KB is about 3000 student names. */
+    static final int MAX_DATA_BYTES = 64 * 1024;
+
     private final ToolRepository toolRepository;
+    private final ToolDataRepository toolDataRepository;
     private final SettingsService settingsService;
+    private final UserService userService;
     private final ToolProperties properties;
+    private final JsonMapper jsonMapper;
     private final Clock clock;
 
-    /** Who is looking at the tools page. */
-    public record Viewer(boolean signedIn, boolean admin) {
+    /** Who is looking at the tools page. Pro includes admins. */
+    record Viewer(boolean signedIn, boolean pro) {
 
-        public static final Viewer ANONYMOUS = new Viewer(false, false);
+        static final Viewer ANONYMOUS = new Viewer(false, false);
     }
 
+    /** @param userId null for a visitor who is not signed in */
     @Transactional(readOnly = true)
-    public ToolCatalogResponse catalog(Viewer viewer) {
+    public ToolCatalogResponse catalog(Long userId) {
+        Viewer viewer = userId == null ? Viewer.ANONYMOUS : new Viewer(true, userService.hasPro(userId));
         List<ToolResponse> tools = toolRepository.findByEnabledTrueOrderByPositionAscIdAsc().stream()
                 .map(tool -> ToolResponse.of(tool, !canUse(tool.getAccess(), viewer)))
                 .toList();
         return new ToolCatalogResponse(tools, settingsService.settings().userToolsEnabled());
     }
 
-    /** Pro plans come in a later phase; until then only admins pass the PRO check. */
     static boolean canUse(ToolAccess access, Viewer viewer) {
         return switch (access) {
             case PUBLIC -> true;
             case ACCOUNT -> viewer.signedIn();
-            case PRO -> viewer.admin();
+            case PRO -> viewer.pro();
         };
+    }
+
+    /** Saving to the account is a Pro feature; without Pro the tools keep their data in the browser. */
+    @Transactional(readOnly = true)
+    public ToolDataResponse loadData(Long userId, String slug) {
+        requirePro(userId);
+        requireTool(slug);
+        return toolDataRepository.findByUserIdAndToolSlug(userId, slug)
+                .map(this::toResponse)
+                .orElse(ToolDataResponse.EMPTY);
+    }
+
+    @Transactional
+    public ToolDataResponse saveData(Long userId, String slug, JsonNode data, Long version) {
+        requirePro(userId);
+        requireTool(slug);
+        if (!data.isObject()) {
+            throw ApiException.badRequest("data must be a JSON object");
+        }
+        String json = jsonMapper.writeValueAsString(data);
+        if (json.getBytes(StandardCharsets.UTF_8).length > MAX_DATA_BYTES) {
+            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "Saved tool data is limited to 64 KB");
+        }
+        ToolData saved = toolDataRepository.findByUserIdAndToolSlug(userId, slug)
+                .orElseGet(() -> new ToolData(userId, slug));
+        if (saved.getId() != null) {
+            ApiException.checkVersion(version, saved.getVersion());
+        }
+        saved.replace(json, clock.instant());
+        return toResponse(toolDataRepository.saveAndFlush(saved));
+    }
+
+    private void requirePro(Long userId) {
+        if (!userService.hasPro(userId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Saving tools to your account needs the Pro plan");
+        }
+    }
+
+    private void requireTool(String slug) {
+        if (!toolRepository.existsBySlug(slug)) {
+            throw ApiException.notFound("Tool not found");
+        }
+    }
+
+    private ToolDataResponse toResponse(ToolData saved) {
+        return new ToolDataResponse(jsonMapper.readTree(saved.getData()), saved.getVersion(), saved.getUpdatedAt());
     }
 
     @Transactional(readOnly = true)

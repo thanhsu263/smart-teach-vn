@@ -538,13 +538,52 @@ How it works:
   each component is a lazy chunk, so the QR library loads only on the QR page. The frontend
   keeps a copy of the built-in list and shows it while the free-tier backend is still waking
   up.
-- **Access:** `public` (anyone), `account` (signed in) or `pro`. Pro plans do not exist yet, so
-  for now only admins can open `pro` tools. A locked built-in tool is hidden by the frontend
+- **Access:** `public` (anyone), `account` (signed in) or `pro` ([Pro plan](#pro-plans) or
+  admin). A locked built-in tool is hidden by the frontend
   only, since its code is public anyway. For a locked link or embed the server leaves out
   the URL.
 - **Links and embeds** must be `https://`. An embed is shown in a sandboxed iframe with
   `referrerpolicy="no-referrer"`. Only hosts in `TOOLS_EMBED_HOSTS` may be embedded, so an
   admin cannot frame an arbitrary page by mistake.
+
+## Pro plans
+
+The free plan has everything needed to teach. Pro adds convenience around the classroom tools:
+saving a tool's names and settings to the account, filling the name list from one of the
+teacher's classes, and the tools an admin marked `pro`.
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/public/billing/plans` | Plans and prices, and `checkoutEnabled` (whether a payment gateway is on) |
+| `POST /api/billing/orders` | `{"plan": "pro_month" \| "pro_year"}` → a pending order with its `checkoutUrl` (201; 503 without a gateway) |
+| `GET /api/billing/orders`, `GET /api/billing/orders/{code}` | My orders, newest first / one order (404 for someone else's) |
+| `POST /api/billing/orders/{code}/fake-pay`, `/cancel` | Fake gateway only: pay or cancel a pending order (409 when it is not pending or older than an hour) |
+| `GET /api/admin/users?q=` | Search users by email or name, with their Pro status |
+| `POST`/`DELETE /api/admin/users/{id}/pro` | `{"days": 30}` adds days of Pro / ends Pro now |
+| `GET`/`PUT /api/tools/{slug}/data` | A Pro user's saved data for one tool, `{"data": {...}, "version": n}` (403 without Pro, 409 when saved elsewhere, 413 above 64 KB) |
+
+How it works:
+
+- **Pro is a date, not a flag.** `users.pro_until` is the end of the plan; a user has Pro while it
+  is in the future, and admins always have it. `/api/me` returns `pro` and `proUntil`, and the
+  server checks the database on each request instead of putting Pro in the JWT, so a grant or
+  a revoke works at once.
+- **Buying again adds days.** Paying runs one `UPDATE ... SET pro_until = greatest(pro_until,
+  now()) + days`, so a renewal before the end loses nothing and two payments at the same time
+  cannot overwrite each other.
+- **An order is paid once.** Paying locks the order row (`SELECT ... FOR UPDATE`) and checks it is
+  still `pending` and less than an hour old. A real gateway's webhook would call the same
+  `confirmPaid` method, so a retried webhook cannot give Pro twice.
+- **The fake gateway** stands in for a payment provider: `/billing/checkout/{code}` shows the
+  order and a "Pay" button, and no money moves. It is on locally and in tests
+  (`BILLING_FAKE_GATEWAY`) and off in production unless turned on for the demo. Without a
+  gateway an admin grants Pro by hand; each grant is kept in the user's order history as a
+  0đ order.
+- **Saved tools** copy the tool's own `localStorage` keys (for example the shared name list and
+  the spinner's settings) into a JSONB column, one row per user and tool, with a version for
+  optimistic locking. Opening a save writes the keys back and remounts the tool.
+- **"Lấy từ lớp"** reads the teacher's own classes and students through the existing class API;
+  only the button is Pro, since the data is already the teacher's.
 
 ## UI
 
