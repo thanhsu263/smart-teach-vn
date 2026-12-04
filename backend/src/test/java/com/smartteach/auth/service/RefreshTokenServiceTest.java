@@ -38,7 +38,7 @@ class RefreshTokenServiceTest {
     @BeforeEach
     void setUp() {
         AuthProperties properties = new AuthProperties("x".repeat(32), Duration.ofMinutes(15), Duration.ofDays(14),
-                new AuthProperties.Cookie("refresh_token", "/api/auth", false, "Lax"));
+                new AuthProperties.Cookie("refresh_token", "/api/auth", false, "Lax"), null);
         service = new RefreshTokenService(repository, properties, Clock.fixed(NOW, ZoneOffset.UTC));
         when(repository.save(any(RefreshToken.class))).thenAnswer(inv -> inv.getArgument(0));
     }

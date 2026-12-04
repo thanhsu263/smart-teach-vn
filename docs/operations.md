@@ -26,6 +26,7 @@ Configuration, deployment, security and background jobs. Back to the [README](..
 | `APP_FRONTEND_URL` | backend | Base URL of the link in the reset mail (default `http://localhost:5173`) |
 | `METRICS_PASSWORD` | backend | Password of the `prometheus` user for `/actuator/prometheus`; empty keeps the endpoint closed |
 | `RATE_LIMIT_ENABLED` | backend | `true` by default; `false` turns the rate limits off (e.g. load tests) |
+| `GOOGLE_CLIENT_ID` | backend | OAuth client ID for *Sign in with Google* (not a secret, it is sent to the browser); empty hides the button. See [Google sign-in](#google-sign-in) |
 | `BILLING_FAKE_GATEWAY` | backend | `true` turns on the fake checkout for Pro plans (default `true`, `false` in the `prod` profile); set it on the demo deploy to try buying |
 | `TOOLS_EMBED_HOSTS` | backend | Comma-separated hosts an admin may embed on `/tools` in an iframe (default: YouTube, Google Docs, GeoGebra, PhET, Wordwall, Quizlet) |
 | `STORAGE_ENDPOINT` | backend | S3 API of the file store: `http://localhost:9000` (RustFS container) or `https://<account-id>.r2.cloudflarestorage.com` |
@@ -97,6 +98,20 @@ editor, then sign out and in again so the new token carries the role:
 UPDATE users SET role = 'ADMIN' WHERE lower(email) = lower('you@example.com');
 ```
 
+### Google sign-in
+
+The Google button appears only when the backend has `GOOGLE_CLIENT_ID`. To create one:
+
+1. [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services → OAuth consent
+   screen**: app name, support email, audience *External*. The basic scopes (email, profile)
+   need no Google review.
+2. **Credentials → Create credentials → OAuth client ID**, type *Web application*. Under
+   **Authorized JavaScript origins** add every frontend address, e.g. `http://localhost:5173`
+   and the Vercel URL. No redirect URI is needed: the button hands the ID token straight to
+   the page.
+3. Put the client ID (`….apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `.env` and on
+   Render. It is not a secret; there is no client secret to store.
+
 ## Security & operations
 
 ### Rate limits
@@ -112,7 +127,7 @@ against abuse, and a Redis outage should not lock teachers out.
 
 | Endpoint | Key | Default |
 |---|---|---|
-| `login`, `register`, `forgot-password`, `reset-password` | IP | 30 / minute (`auth-ip`, shared) |
+| `login`, `register`, `google`, `forgot-password`, `reset-password` | IP | 30 / minute (`auth-ip`, shared) |
 | `login` | IP + email | 5 / minute |
 | `register` | IP | 5 / hour |
 | `refresh` | IP | 60 / minute |

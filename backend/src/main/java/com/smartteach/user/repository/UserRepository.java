@@ -16,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    Optional<User> findByGoogleSub(String googleSub);
+
     /** Admin search by part of the email or name; blank query lists everyone, newest first. */
     @Query("""
             select u from User u

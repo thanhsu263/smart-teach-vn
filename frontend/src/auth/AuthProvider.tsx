@@ -40,6 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [startSession],
   )
 
+  const loginWithGoogle = useCallback(
+    async (credential: string) =>
+      startSession((await api.post<AuthResponse>('/api/auth/google', { credential })).data),
+    [startSession],
+  )
+
   const logout = useCallback(async () => {
     try {
       await api.post('/api/auth/logout')
@@ -49,8 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession])
 
   const value = useMemo<AuthState>(
-    () => ({ user, loading, login, register, logout, updateUser: setUser }),
-    [user, loading, login, register, logout],
+    () => ({ user, loading, login, register, loginWithGoogle, logout, updateUser: setUser }),
+    [user, loading, login, register, loginWithGoogle, logout],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

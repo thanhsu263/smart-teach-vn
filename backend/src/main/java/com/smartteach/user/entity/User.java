@@ -28,8 +28,13 @@ public class User {
     @Column(nullable = false, length = 254)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 100)
+    /** Null for accounts created with Google that never set a password. */
+    @Column(name = "password_hash", length = 100)
     private String passwordHash;
+
+    /** Google's stable account id ("sub"), set after the first Google sign-in. */
+    @Column(name = "google_sub", length = 255)
+    private String googleSub;
 
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;

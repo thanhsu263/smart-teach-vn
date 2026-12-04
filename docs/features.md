@@ -14,6 +14,8 @@ that differ only in case.
 | `POST /api/auth/register` | Create an account and sign in (201) |
 | `POST /api/auth/login` | Sign in (401 with the same message for unknown email and wrong password) |
 | `POST /api/auth/refresh` | Rotate the refresh token, return a new access token |
+| `GET /api/auth/providers` | `{"googleClientId": …}` for the login page; `null` hides the Google button |
+| `POST /api/auth/google` | `{"credential": "<Google ID token>"}` → same response and cookie as login; 401 bad token, 409 email linked to another Google account, 503 not configured |
 | `POST /api/auth/logout` | Revoke the refresh token and clear the cookie (204) |
 | `POST /api/auth/forgot-password` | Mail a reset link; always 204, see [Password reset](operations.md#password-reset) |
 | `POST /api/auth/reset-password` | Set a new password with the token from the link (204; 400 when invalid or expired) |
@@ -38,6 +40,32 @@ How it works:
   is restored from the refresh cookie.
 - **Errors:** every error is an RFC 9457 `ProblemDetail`; validation errors include an
   `errors` map (field → message).
+
+### Sign in with Google
+
+The login and register pages load Google Identity Services and show its button when the
+backend has a `GOOGLE_CLIENT_ID` (see [operations](operations.md#google-sign-in)). Google hands
+the browser an *ID token* (a JWT signed by Google), which the frontend posts to
+`/api/auth/google`. There is no OAuth redirect and no client secret: the backend only has to
+check the token, and then signs the teacher in with its own tokens like a normal login.
+
+- **Checking the token:** a `NimbusJwtDecoder` fetches Google's public keys
+  (`https://www.googleapis.com/oauth2/v3/certs`, cached) and checks the RS256 signature,
+  `exp`, the issuer (`accounts.google.com`) and that `aud` is our client ID. Without the
+  audience check a token issued to any other website could be replayed here. A bad token is a
+  `401`; when Google's keys cannot be fetched the answer is `503`.
+- **Finding the account:** by `users.google_sub`, Google's stable account id (the email of a
+  Google account can change). The first time, an account with the same email is linked, but
+  only when Google says `email_verified`, so nobody can take over a teacher's account by
+  creating a Google account with their address. If that account is already linked to a
+  different Google account the answer is `409`. With no matching email a new `TEACHER` is
+  created with Google's name and no password.
+- **Accounts without a password:** `password_hash` is nullable, and a `CHECK` makes sure every
+  user has a password or a Google id. Password login skips such accounts entirely: it would
+  otherwise compare against the dummy hash used for unknown emails, whose plain text is in the
+  source code. A Google-only teacher can add a password through *Forgot password*.
+- **Tests:** a test configuration replaces Google with an RSA key of its own and signs tokens
+  shaped like Google's; the verifier code under test is the real one.
 
 ## Classes and students
 

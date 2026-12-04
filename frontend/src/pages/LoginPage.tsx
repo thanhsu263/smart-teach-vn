@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { useAuth } from '../auth/auth-context'
+import { GoogleSignIn } from '../auth/GoogleSignIn'
 import { AuthCard, Field, FormError, SubmitButton } from '../components/form'
 import { ColdStartHint } from '../components/states'
 import { button, link } from '../components/ui'
@@ -63,6 +64,7 @@ export function LoginPage() {
         </>
       }
     >
+      <GoogleSignIn text="signin_with" onSignedIn={() => navigate(from, { replace: true })} />
       <form className="space-y-4" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))}>
         <FormError message={errorMessage} />
         <Field

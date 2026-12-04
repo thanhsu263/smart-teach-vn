@@ -81,6 +81,10 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    public Optional<User> findByGoogleSub(String googleSub) {
+        return userRepository.findByGoogleSub(googleSub);
+    }
+
     public boolean existsByEmail(String email) {
         return userRepository.existsByEmail(email);
     }
