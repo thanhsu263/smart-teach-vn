@@ -138,3 +138,8 @@ Rules enforced by the database:
   nightly retention job deletes the object first and then the row.
 - PostgreSQL does not index foreign keys by itself, so every foreign key used in a lookup or a
   cascade has its own index.
+
+Tables outside the diagram (no foreign keys): `tools`, the [classroom tools](features.md#classroom-tools)
+registry, checks the slug format (`^[a-z0-9]+(-[a-z0-9]+)*$`), the kind and access values and
+"built-in tools have no URL, the others an `https://` one". `system_settings` is a single row of
+app-wide switches.

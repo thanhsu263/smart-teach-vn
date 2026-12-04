@@ -6,6 +6,7 @@ import { PageHeader } from '../components/page'
 import { QueryState, Skeleton } from '../components/states'
 import { badge, card, muted } from '../components/ui'
 import { adminApi, adminKeys } from './api'
+import { ToolsCard, UserToolsCard } from './ToolsAdmin'
 
 export function AdminPage() {
   const { user } = useAuth()
@@ -13,8 +14,10 @@ export function AdminPage() {
   if (user?.role !== 'ADMIN') return <Navigate to="/" replace />
   return (
     <div className="space-y-6">
-      <PageHeader title="Quản trị" description="Cài đặt chung của server." />
+      <PageHeader title="Quản trị" description="Cài đặt chung của server và các tiện ích lớp học." />
       <KeepAliveCard />
+      <UserToolsCard />
+      <ToolsCard />
     </div>
   )
 }

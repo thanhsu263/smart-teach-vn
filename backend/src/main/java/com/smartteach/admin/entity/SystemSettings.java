@@ -26,6 +26,10 @@ public class SystemSettings {
     @Column(name = "keep_alive_enabled", nullable = false)
     private boolean keepAliveEnabled;
 
+    /** Signed-in teachers may add their own tools (the feature itself is not built yet). */
+    @Column(name = "user_tools_enabled", nullable = false)
+    private boolean userToolsEnabled;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
