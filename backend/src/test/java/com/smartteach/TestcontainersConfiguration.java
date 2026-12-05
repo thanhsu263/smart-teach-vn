@@ -8,6 +8,7 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 
 /**
  * Real PostgreSQL, Redis and a real S3-compatible store (RustFS) for integration tests, the same
@@ -24,7 +25,9 @@ public class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer("postgres:18-alpine");
+        // PostgreSQL 18 with pgvector; the module only accepts images it knows as "postgres".
+        return new PostgreSQLContainer(
+                DockerImageName.parse("pgvector/pgvector:pg18").asCompatibleSubstituteFor("postgres"));
     }
 
     @Bean

@@ -3,6 +3,7 @@ import { useAuth } from '../auth/auth-context'
 import { AppLayout } from '../components/AppLayout'
 import { Logo } from '../components/form'
 import { button } from '../components/ui'
+import { HelpChat } from '../rag/HelpChat'
 
 /**
  * /tools works without an account. A signed-in teacher sees it inside the usual app shell; a guest
@@ -31,9 +32,10 @@ export function ToolsLayout() {
           </nav>
         )}
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-[75rem] px-4 py-6 outline-none md:px-8 md:py-8">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[75rem] px-4 pt-6 pb-24 outline-none md:px-8 md:pt-8">
         <Outlet />
       </main>
+      <HelpChat />
     </div>
   )
 }

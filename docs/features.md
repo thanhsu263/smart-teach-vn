@@ -612,6 +612,55 @@ How it works:
   optimistic locking. Opening a save writes the keys back and remounts the tool.
 - **"Lấy từ lớp"** reads the teacher's own classes and students through the existing class API;
   only the button is Pro, since the data is already the teacher's.
+- **Document Q&A** is Pro too, see [Chatbots](#chatbots-rag).
+
+## Chatbots (RAG)
+
+Two assistants answer only from a given set of texts and cite them, so a teacher can check every
+answer:
+
+- **The help bot** (the "Trợ lý" button in the corner of every teacher page and of `/tools`) is
+  public and answers from the app's guide, the Markdown pages in
+  [`backend/src/main/resources/help`](../backend/src/main/resources/help).
+- **Document Q&A** (`/documents`, Pro) answers from the teacher's own uploads: school rules,
+  lesson plans, a syllabus. Up to 20 documents of at most 100,000 characters each, pasted or
+  uploaded as `.txt`, `.md` or Word `.docx` (PDF is not supported yet).
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/public/help/status` | `{"enabled": true}` when the chatbots are configured; the frontend hides the button otherwise |
+| `POST /api/public/help/chat` | `{"messages": [{"role": "user", "content": "..."}]}` → `{"answer", "sources": [{"number", "title", "excerpt"}]}` |
+| `GET /api/documents` | My documents with the limits and `enabled` |
+| `POST /api/documents` | JSON `{"title", "text"}` or multipart `file` (+ optional `title`), 201 (403 without Pro, 409 at 20 documents, 413 over 100,000 characters) |
+| `DELETE /api/documents/{id}` | Delete a document (404 for someone else's; works after Pro ends) |
+| `POST /api/documents/chat` | Same as the help chat, over my documents (403 without Pro) |
+
+How it works:
+
+- **Adding a text.** The text is cut into chunks of about 1,000 characters that overlap by 150,
+  each cut at a paragraph, line or sentence end where possible. Each chunk, prefixed with the
+  document title, is turned into a 1024-number vector by [Voyage AI](https://www.voyageai.com)
+  (`voyage-4`) and stored in PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector)
+  extension. The API call happens outside the database transaction, so a slow provider does not
+  hold a connection.
+- **Answering.** The question is embedded too, and one SQL query takes the 5 chunks with the
+  smallest cosine distance (`ORDER BY embedding <=> ?`), only among the caller's documents or
+  only in the guide. Claude gets those chunks as numbered sources and is told to answer from
+  them alone, cite them as `[1]`, `[2]`, say so when the answer is not there, and treat the
+  sources as data, not instructions. The response carries the chunks too, so the UI shows
+  where each `[n]` comes from.
+- **No history on the server.** The browser sends the last 10 messages; the server checks that
+  they alternate and end with a question of at most 1,000 characters.
+- **The guide stays in step with the code.** On startup each help page is compared by SHA-256
+  with what is stored and embedded again only when its text or the embedding model changed, so a
+  normal restart makes no API call. A PostgreSQL advisory lock stops two instances from loading
+  it at the same time.
+- **Uploads are checked.** `.txt` and `.md` must be UTF-8; a `.docx` is read with Apache POI after
+  counting its unzipped size, so a small zip bomb cannot fill the memory.
+- **Cost control.** Every question is a paid API call, so the help bot is rate-limited per IP and
+  document chat and uploads per teacher ([rate limits](operations.md#rate-limits)). With
+  `RAG_EMBEDDINGS=fake` (tests, local UI work) vectors are word hashes and nothing leaves the
+  machine; with it empty both chatbots are off.
 
 ## UI
 

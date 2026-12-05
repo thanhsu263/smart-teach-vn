@@ -12,6 +12,8 @@ erDiagram
     users ||--o{ assignments : "owns"
     users ||--o{ pro_orders : "buys"
     users ||--o{ tool_data : "saves"
+    users |o--o{ kb_documents : "uploads"
+    kb_documents ||--o{ kb_chunks : "is split into"
     classes ||--o{ students : "has"
     classes ||--o{ assignments : "receives"
     quizzes ||--o{ questions : "has"
@@ -49,6 +51,20 @@ erDiagram
         varchar tool_slug FK "tools.slug"
         jsonb data
         bigint version
+    }
+    kb_documents {
+        bigint id PK
+        bigint owner_id FK "NULL for a help guide page"
+        varchar title
+        varchar content_hash "SHA-256 of the text"
+        varchar embedding_model "e.g. voyage-4"
+    }
+    kb_chunks {
+        bigint id PK
+        bigint document_id FK
+        int position
+        varchar content "about 1000 characters"
+        vector embedding "vector(1024), pgvector"
     }
     refresh_tokens {
         bigint id PK
@@ -168,3 +184,10 @@ registry, checks the slug format (`^[a-z0-9]+(-[a-z0-9]+)*$`), the kind and acce
 "built-in tools have no URL, the others an `https://` one". `system_settings` is a single row of
 app-wide switches. `tool_data` has a unique `(user_id, tool_slug)` and cascades from both;
 `pro_orders` checks that `paid_at` is set exactly when the status is `paid`.
+
+`kb_documents` and `kb_chunks` hold the [chatbots'](features.md#chatbots-rag) knowledge. Help
+guide pages have no owner and a unique title (partial index `WHERE owner_id IS NULL`); a
+teacher's documents cascade from `users`, and chunks from their document. The `vector` type
+comes from the pgvector extension, which `V14` creates. There is no vector index on purpose:
+every search is limited to one teacher's documents or to the guide, a few thousand rows at most,
+where an exact scan is fast and never misses a row.

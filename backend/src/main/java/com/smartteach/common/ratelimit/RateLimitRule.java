@@ -15,5 +15,9 @@ public enum RateLimitRule {
     STUDENT_START,
     LIVE_JOIN,
     /** Per teacher, on top of the daily quota: stops a burst of paid AI calls. */
-    AI_GENERATE
+    AI_GENERATE,
+    /** Per IP for the public help bot; per teacher for documents. Every call is a paid API call. */
+    HELP_CHAT,
+    DOCUMENT_CHAT,
+    DOCUMENT_UPLOAD
 }

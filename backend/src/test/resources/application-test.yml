@@ -14,6 +14,9 @@ app:
     # Canned drafts: CI never calls the real AI API.
     provider: fake
     daily-quota: 3
+  rag:
+    # Word-hash vectors: CI never calls Voyage.
+    embeddings: fake
   billing:
     fake-gateway: true
   jobs:

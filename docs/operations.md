@@ -38,6 +38,9 @@ Configuration, deployment, security and background jobs. Back to the [README](..
 | `ANTHROPIC_API_KEY` | backend | API key, only read when `AI_PROVIDER=claude` |
 | `AI_MODEL` | backend | Claude model (default `claude-opus-5-5`) |
 | `AI_DAILY_QUOTA`, `AI_DEMO_DAILY_QUOTA` | backend | Generations per teacher per day (default 10), and for the shared demo account (default 2) |
+| `RAG_EMBEDDINGS` | backend | Chatbots: `voyage` (real embeddings), `fake` (word hashes, tests and local UI work) or empty (chatbots off). Answers also need `AI_PROVIDER` |
+| `VOYAGE_API_KEY` | backend | Voyage AI key (dashboard.voyageai.com), only read when `RAG_EMBEDDINGS=voyage` |
+| `RAG_EMBEDDING_MODEL` | backend | Voyage model with 1024-number vectors (default `voyage-4`); changing it re-embeds the help guide on the next start, uploaded documents must be added again |
 | `VITE_API_URL` | frontend build | Backend origin; leave empty when `/api` is proxied (dev server, Vercel) |
 | `VITE_WS_URL` | frontend build | Live quiz WebSocket, e.g. `wss://<backend>/ws`; leave empty in dev (Vite proxies `/ws`) |
 | `VITE_DEMO_EMAIL`, `VITE_DEMO_PASSWORD` | frontend build | Optional. Shows a "Use demo account" button on the login page. These values end up in the public JS bundle, so use them only for the demo account; locally put them in `frontend/.env.local` |
@@ -112,6 +115,35 @@ The Google button appears only when the backend has `GOOGLE_CLIENT_ID`. To creat
 3. Put the client ID (`….apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` in `.env` and on
    Render. It is not a secret; there is no client secret to store.
 
+### Chatbots
+
+The [chatbots](features.md#chatbots-rag) need three things:
+
+1. **pgvector in the database.** Migration `V14` runs `CREATE EXTENSION IF NOT EXISTS vector`.
+   Neon has the extension, and docker compose uses the `pgvector/pgvector:pg18` image.
+2. **An embeddings key.** Create one at [Voyage AI](https://dashboard.voyageai.com), which has
+   free tokens. Then set `RAG_EMBEDDINGS=voyage` and `VOYAGE_API_KEY` in `.env` and on Render.
+3. **An answer provider.** Set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY`, the same as for
+   AI drafts.
+
+The first start with a key embeds the help guide, which takes a few seconds. Later starts skip
+pages that did not change.
+
+**Moving an existing local database to the pgvector image.** Older checkouts ran
+`postgres:18-alpine`. The data volume can be kept, because the major version is the same.
+Recreate only the `db` container:
+
+```bash
+docker compose up -d db          # pulls pgvector/pgvector:pg18 and recreates the container
+docker compose exec db psql -U smartteach -d smartteach \
+  -c "REINDEX DATABASE smartteach;" \
+  -c "ALTER DATABASE smartteach REFRESH COLLATION VERSION;"
+```
+
+You need the second command because the Alpine image sorts text with musl and the pgvector
+image sorts it with glibc. Indexes on text, such as the unique `lower(email)`, must be rebuilt
+under the new sort order.
+
 ## Security & operations
 
 ### Rate limits
@@ -136,6 +168,9 @@ against abuse, and a Redis outage should not lock teachers out.
 | `POST /api/public/assignments/{code}/start` | IP | 120 / minute (a class shares one school IP) |
 | `POST /api/public/live/{pin}/players` | IP | 120 / minute |
 | `POST /api/ai/generations` | teacher | 5 / minute, on top of the daily AI quota |
+| `POST /api/public/help/chat` | IP | 20 / minute |
+| `POST /api/documents/chat` | teacher | 10 / minute |
+| `POST /api/documents` | teacher | 20 / hour |
 
 Over the limit the API answers `429 Too Many Requests` with a `Retry-After` header (seconds)
 and a `ProblemDetail`; the frontend shows "try again in N seconds". Behind Render's proxy the

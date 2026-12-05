@@ -33,6 +33,7 @@ const pages = {
   tool: () => import('./tools/ToolPage').then((m) => ({ Component: m.ToolPage })),
   pricing: () => import('./billing/PricingPage').then((m) => ({ Component: m.PricingPage })),
   checkout: () => import('./billing/CheckoutPage').then((m) => ({ Component: m.CheckoutPage })),
+  documents: () => import('./rag/DocumentsPage').then((m) => ({ Component: m.DocumentsPage })),
 }
 
 const router = createBrowserRouter([
@@ -68,6 +69,7 @@ const router = createBrowserRouter([
               { path: '/account', lazy: pages.account },
               { path: '/pricing', lazy: pages.pricing },
               { path: '/billing/checkout/:code', lazy: pages.checkout },
+              { path: '/documents', lazy: pages.documents },
               { path: '/admin', lazy: pages.admin },
             ],
           },
