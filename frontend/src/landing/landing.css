@@ -1,0 +1,239 @@
+/* Landing page only: loaded with the landing chunk, never by the teacher app or the student pages.
+   Layout and colours are Tailwind classes in the components; this file holds what Tailwind cannot
+   express well: the hero background, scroll-driven motion, the quiz deck and the nav thumb. */
+
+/* ---------- Hero ---------- */
+
+.lp-hero {
+  view-timeline-name: --lp-hero;
+}
+
+/* The 3D classroom's fallback: its render when the file is there, else a plain gradient. A 10% light
+   wash keeps the text readable on both. */
+.lp-scenery {
+  position: absolute;
+  inset: -40px 0 0;
+  background:
+    url('/hero/classroom-poster.webp') center / cover no-repeat,
+    radial-gradient(60% 70% at 85% 20%, var(--color-on-primary-muted), transparent 70%),
+    radial-gradient(50% 60% at 10% 90%, var(--color-accent-tint), transparent 70%),
+    linear-gradient(160deg, var(--color-surface), var(--color-page) 55%, var(--color-primary-tint));
+}
+
+.lp-scenery::after,
+.lp-canvas-wash {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(255 255 255 / 0.1);
+  pointer-events: none;
+}
+
+/* Behind the text column only, so the busy classroom never sits right under the title. */
+.lp-copy-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(240 245 255 / 0.92) 0%, rgb(240 245 255 / 0.78) 38%, transparent 62%);
+}
+
+@media (width < 60rem) {
+  .lp-copy-wash {
+    background: linear-gradient(180deg, rgb(240 245 255 / 0.9) 0%, rgb(240 245 255 / 0.82) 60%, rgb(240 245 255 / 0.6));
+  }
+}
+
+.lp-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.lp-hero[data-scene='running'] .lp-canvas,
+.lp-hero[data-scene='paused'] .lp-canvas {
+  opacity: 1;
+}
+
+/* Yellow marker under one phrase of the title. */
+.lp-underline {
+  background: linear-gradient(transparent 62%, var(--color-accent) 62%, var(--color-accent) 92%, transparent 92%);
+  color: inherit;
+  padding-inline: 0.06em;
+  box-decoration-break: clone;
+}
+
+/* ---------- Quiz deck (CSS stack, no animation library) ---------- */
+
+.lp-deck {
+  position: relative;
+  display: grid;
+  perspective: 1200px;
+}
+
+.lp-deck-card {
+  grid-area: 1 / 1;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.6s ease;
+}
+
+.lp-deck-card[data-depth='0'] {
+  z-index: 3;
+  transform: none;
+}
+
+.lp-deck-card[data-depth='1'] {
+  z-index: 2;
+  transform: translate(18px, -18px) rotate(3deg) scale(0.96);
+}
+
+.lp-deck-card[data-depth='2'] {
+  z-index: 1;
+  transform: translate(36px, -36px) rotate(6deg) scale(0.92);
+  opacity: 0.85;
+}
+
+@media (width < 45rem) {
+  .lp-deck-card[data-depth='1'] {
+    transform: translate(8px, -10px) rotate(2deg) scale(0.97);
+  }
+  .lp-deck-card[data-depth='2'] {
+    transform: translate(16px, -20px) rotate(4deg) scale(0.94);
+  }
+}
+
+/* ---------- Header: rubber segment thumb ---------- */
+
+/* The thumb's leading edge moves fast and the trailing edge catches up, so it stretches like rubber. */
+.lp-seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: var(--seg-l, 0);
+  right: var(--seg-r, 100%);
+  border-radius: 999px;
+  background: var(--color-primary-tint);
+  transition:
+    left 0.42s cubic-bezier(0.3, 1.25, 0.5, 1),
+    right 0.22s cubic-bezier(0.2, 0.9, 0.3, 1),
+    opacity 0.2s ease;
+}
+
+.lp-seg[data-dir='left'] .lp-seg-thumb {
+  transition:
+    left 0.22s cubic-bezier(0.2, 0.9, 0.3, 1),
+    right 0.42s cubic-bezier(0.3, 1.25, 0.5, 1),
+    opacity 0.2s ease;
+}
+
+/* ---------- Buttons and cards ---------- */
+
+.lp-press {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.15s ease;
+}
+
+.lp-lift {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+@media (hover: hover) {
+  .lp-press:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgb(34 89 237 / 0.22);
+  }
+  .lp-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 32px rgb(20 43 80 / 0.1);
+  }
+}
+
+.lp-press:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+
+/* ---------- How it works: dashed line between the numbered circles ---------- */
+
+.lp-steps {
+  position: relative;
+}
+
+@media (width >= 45rem) {
+  .lp-steps::before {
+    content: '';
+    position: absolute;
+    top: 2rem;
+    left: 16.6%;
+    right: 16.6%;
+    border-top: 2px dashed var(--color-border-strong);
+    opacity: 0.45;
+  }
+}
+
+/* ---------- Scroll-driven motion (CSS only; off for reduced motion and in old browsers) ---------- */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Background 40px, text and buttons 100px, while the hero scrolls away. */
+    .lp-scenery,
+    .lp-canvas {
+      animation: lp-parallax-40 linear both;
+      animation-timeline: --lp-hero;
+      animation-range: exit;
+    }
+
+    .lp-parallax {
+      animation: lp-parallax-100 linear both;
+      animation-timeline: --lp-hero;
+      animation-range: exit;
+    }
+
+    /* Content is visible by default; only browsers that run the timeline fade it in. */
+    .lp-reveal {
+      animation: lp-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes lp-parallax-40 {
+  to {
+    transform: translateY(40px);
+  }
+}
+
+@keyframes lp-parallax-100 {
+  to {
+    transform: translateY(100px);
+  }
+}
+
+@keyframes lp-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-press,
+  .lp-lift,
+  .lp-deck-card,
+  .lp-seg-thumb {
+    transition: none;
+  }
+  .lp-press:hover,
+  .lp-lift:hover {
+    transform: none;
+  }
+}

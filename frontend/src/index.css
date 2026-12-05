@@ -31,6 +31,9 @@
   --color-warning: #9a6700;
   --color-danger: #b42318;
   --color-on-primary-muted: #dce7ff;
+  /* Landing page: soft yellow behind icons, and the darker navy under the footer. */
+  --color-accent-tint: #fff6d6;
+  --color-brand-deep: #0b1f4f;
 
   --text-display: 2.75rem;
   --text-display--line-height: 1.15;
@@ -49,6 +52,7 @@
   --shadow-rest: 0 1px 2px rgb(20 43 80 / 0.06);
   --shadow-raised: 0 8px 24px rgb(20 43 80 / 0.12);
   --shadow-card: 0 1px 2px rgb(20 43 80 / 0.04);
+  --shadow-float: 0 18px 40px rgb(16 43 104 / 0.16);
 
   /* Figma shell breakpoints: drawer below 720px, narrow sidebar 720-959px, full sidebar from 960px. */
   --breakpoint-md: 45rem;

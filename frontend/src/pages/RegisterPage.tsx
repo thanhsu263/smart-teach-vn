@@ -35,7 +35,7 @@ export function RegisterPage() {
 
   const mutation = useMutation({
     mutationFn: ({ fullName, email, password }: FormValues) => signUp({ fullName, email, password }),
-    onSuccess: () => navigate('/', { replace: true }),
+    onSuccess: () => navigate('/classes', { replace: true }),
   })
 
   const status = problemOf(mutation.error)?.status
@@ -51,7 +51,7 @@ export function RegisterPage() {
 
   return (
     <AuthCard title="Tạo tài khoản giáo viên" description="Miễn phí, dùng ngay sau khi đăng ký">
-      <GoogleSignIn text="signup_with" onSignedIn={() => navigate('/', { replace: true })} />
+      <GoogleSignIn text="signup_with" onSignedIn={() => navigate('/classes', { replace: true })} />
       <form className="space-y-4" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))}>
         <FormError message={errorMessage} />
         <Field

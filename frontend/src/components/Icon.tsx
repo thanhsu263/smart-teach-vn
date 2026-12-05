@@ -38,6 +38,10 @@ const paths = {
   book: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6M9 10.5h4',
   chat: 'M4 5h16v11h-9l-5 4v-4H4zM8 9.5h8M8 12.5h5',
   send: 'M4 12l16-8-6 16-2.5-6.5zM11.5 13.5 20 4',
+  phone: 'M7 3h10v18H7zM11 18h2',
+  sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
+  window: 'M3 5h18v14H3zM3 9h18M6.5 7h.01M9 7h.01',
+  chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
 } as const
 
 export type IconName = keyof typeof paths

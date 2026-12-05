@@ -7,19 +7,18 @@ import { PageHeader } from '../components/page'
 import { QueryState, Skeleton } from '../components/states'
 import { badge, button, card, muted, panel } from '../components/ui'
 import { problemOf } from '../lib/api'
-import { billingApi, billingKeys, formatDate, planNames, statusLabels, vnd, type Order, type Plan } from './api'
-
-const freeFeatures = [
-  'Lớp học, quiz, bài tập, live quiz',
-  'Tiện ích lớp học, lưu trên máy này',
-]
-
-const proFeatures = [
-  'Mọi thứ của gói miễn phí',
-  'Lưu danh sách và cài đặt tiện ích vào tài khoản, mở trên máy nào cũng được',
-  'Lấy danh sách học sinh từ lớp vào vòng quay, chia nhóm, sơ đồ chỗ ngồi',
-  'Dùng các tiện ích gói Pro',
-]
+import {
+  billingApi,
+  billingKeys,
+  formatDate,
+  freeFeatures,
+  planNames,
+  proFeatures,
+  statusLabels,
+  vnd,
+  type Order,
+  type Plan,
+} from './api'
 
 export function PricingPage() {
   const { user } = useAuth()
