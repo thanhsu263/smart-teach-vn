@@ -118,7 +118,8 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
-      <HelpChat />
+      {/* The documents page has its own chat; a second floating one would cover its input. */}
+      {pathname !== '/documents' && <HelpChat />}
     </div>
   )
 }
