@@ -83,3 +83,9 @@ services:
       # HTTP Basic password of the "prometheus" user for /actuator/prometheus (empty = closed).
       - key: METRICS_PASSWORD
         sync: false
+      # Chatbots (docs/operations.md#chatbots): RAG_EMBEDDINGS=voyage plus a Voyage AI key. Answers
+      # use AI_PROVIDER / ANTHROPIC_API_KEY. Empty = chatbots off.
+      - key: RAG_EMBEDDINGS
+        sync: false
+      - key: VOYAGE_API_KEY
+        sync: false

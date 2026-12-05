@@ -74,6 +74,9 @@ Student pages and the phone layout (375×812):
 - **[Pro plans](docs/features.md#pro-plans):** 1 month (50,000đ) or 1 year (500,000đ) through a
   fake checkout for the demo, or granted by an admin; Pro saves tool lists to the account and
   fills them from a class.
+- **[Chatbots (RAG)](docs/features.md#chatbots-rag):** a public help bot over the app's guide
+  and, for Pro, questions over the teacher's own documents. Voyage embeddings in PostgreSQL
+  (pgvector), answers by Claude with cited sources.
 - **Background jobs:** deadline grading, reminder and summary emails through a transactional
   outbox, and deletion of student data after 90 days.
 - **[Excel import / export](docs/features.md#excel-import-and-export)** of student lists, quiz
@@ -85,7 +88,7 @@ Student pages and the phone layout (375×812):
 
 - **Backend:** Java 26, Spring Boot 4.1 (Web MVC, Security, OAuth2 Resource Server for JWT,
   Data JPA, Validation, Actuator, WebSocket + STOMP), Flyway, MapStruct, Lombok, springdoc-openapi
-- **Database:** PostgreSQL 18 (Neon in production); Redis 8 for live quiz rooms, rate limits
+- **Database:** PostgreSQL 18 with pgvector (Neon in production); Redis 8 for live quiz rooms, rate limits
   and pub/sub between instances (Render Key Value in production)
 - **Tests:** JUnit 5, Mockito, Testcontainers (real PostgreSQL and Redis), JaCoCo, ArchUnit, Gatling
   (load tests)

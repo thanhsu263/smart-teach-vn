@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth-context'
+import { HelpChat } from '../rag/HelpChat'
 import { Logo } from './form'
 import { Icon, type IconName } from './Icon'
 import { button } from './ui'
@@ -10,6 +11,7 @@ const links: { to: string; label: string; icon: IconName; adminOnly?: boolean }[
   { to: '/quizzes', label: 'Quiz', icon: 'quiz' },
   { to: '/assignments', label: 'Bài tập', icon: 'assignment' },
   { to: '/tools', label: 'Tiện ích', icon: 'tools' },
+  { to: '/documents', label: 'Tài liệu', icon: 'book' },
   { to: '/pricing', label: 'Gói Pro', icon: 'star' },
   { to: '/admin', label: 'Quản trị', icon: 'admin', adminOnly: true },
 ]
@@ -112,10 +114,11 @@ export function AppLayout() {
             </button>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto max-w-[75rem] px-4 py-6 outline-none md:px-8 md:py-8">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-[75rem] px-4 pt-6 pb-24 outline-none md:px-8 md:pt-8">
           <Outlet />
         </main>
       </div>
+      <HelpChat />
     </div>
   )
 }

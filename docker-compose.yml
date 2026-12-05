@@ -26,13 +26,17 @@ x-backend: &backend
     APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:5173}
     AI_PROVIDER: ${AI_PROVIDER:-fake}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    # Chatbots: fake = word-hash vectors and canned answers, voyage = real embeddings (needs the key).
+    RAG_EMBEDDINGS: ${RAG_EMBEDDINGS:-fake}
+    VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
     # Essay file upload stays off here: the browser PUTs to the bucket address the backend signs,
     # and no single address works both inside this container and in the browser on the host.
     # Run the backend with mvnw (it reads .env) to try uploads against the rustfs service.
 
 services:
   db:
-    image: postgres:18-alpine
+    # PostgreSQL 18 with the pgvector extension (embeddings for the chatbots).
+    image: pgvector/pgvector:pg18
     environment:
       # POSTGRES_DB makes the image create the app database on first start; Flyway creates the tables.
       POSTGRES_DB: smartteach

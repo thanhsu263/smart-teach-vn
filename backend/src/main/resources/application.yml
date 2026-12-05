@@ -148,6 +148,18 @@ app:
   tools:
     # Hosts an admin may show inside an iframe on /tools. Links (new tab) may go to any https site.
     embed-hosts: ${TOOLS_EMBED_HOSTS:www.youtube.com,www.youtube-nocookie.com,docs.google.com,www.geogebra.org,phet.colorado.edu,wordwall.net,quizlet.com}
+  rag:
+    # Chatbots (help bot + Pro document Q&A). voyage = Voyage AI embeddings (needs VOYAGE_API_KEY),
+    # fake = word-hash vectors for tests and local UI work, empty = both chatbots off.
+    # Answers are written by the app.ai provider, so that must be set too.
+    embeddings: ${RAG_EMBEDDINGS:}
+    voyage-api-key: ${VOYAGE_API_KEY:}
+    embedding-model: ${RAG_EMBEDDING_MODEL:voyage-4}
+    # Per Pro teacher.
+    max-documents: 20
+    max-document-chars: 100000
+    # Passages given to the AI for each question.
+    top-k: 5
   billing:
     # Fake payment page where "Pay" succeeds without money: on for local runs and the public demo.
     # application-prod.yml turns it off unless BILLING_FAKE_GATEWAY=true. Off = plans are shown,
@@ -175,3 +187,7 @@ app:
       live-join: { capacity: 120, period: 1m }
       # Per teacher. AI calls are slow and paid; app.ai.daily-quota caps the day.
       ai-generate: { capacity: 5, period: 1m }
+      # Help bot per IP (public), document chat and uploads per teacher. Each call costs API money.
+      help-chat: { capacity: 20, period: 1m }
+      document-chat: { capacity: 10, period: 1m }
+      document-upload: { capacity: 20, period: 1h }
