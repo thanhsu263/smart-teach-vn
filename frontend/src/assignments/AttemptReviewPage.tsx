@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FormError } from '../components/form'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { EmptyState, QueryState, Skeleton } from '../components/states'
-import { badge, button, card, link, muted, textarea } from '../components/ui'
+import { badge, button, link, muted, panel, textarea } from '../components/ui'
 import { problemOf } from '../lib/api'
 import type { AttemptReview } from '../lib/types'
 import { assignmentApi, assignmentKeys } from './api'
@@ -89,21 +89,40 @@ function Review({ data, assignmentId }: { data: AttemptReview; assignmentId: num
         }
       />
 
-      <ol className="space-y-4">
+      <ol className={`${panel} divide-y divide-border`}>
         {data.questions.map((q, index) => (
-          <li key={q.position} className={`${card} space-y-3`}>
-            <h2 className="font-semibold text-ink">
-              <span className="text-primary">Câu {index + 1}.</span> {q.prompt}
-            </h2>
-            {q.kind === 'essay' ? (
-              <EssayReview question={q} assignmentId={assignmentId} attemptId={data.attemptId} />
-            ) : (
-              <AutoGraded question={q} />
-            )}
+          <li key={q.position} className="flex gap-4 p-4 md:p-5">
+            <StatusTile correct={q.correct} />
+            <div className="min-w-0 flex-1 space-y-3">
+              <h2 className="font-semibold text-ink">
+                <span className="text-primary">Câu {index + 1}.</span> {q.prompt}
+              </h2>
+              {q.kind === 'essay' ? (
+                <EssayReview question={q} assignmentId={assignmentId} attemptId={data.attemptId} />
+              ) : (
+                <AutoGraded question={q} />
+              )}
+            </div>
           </li>
         ))}
       </ol>
     </div>
+  )
+}
+
+const statusTiles: Record<'true' | 'false' | 'null', { icon: IconName; tone: string }> = {
+  true: { icon: 'check', tone: 'bg-success/10 text-success' },
+  false: { icon: 'close', tone: 'bg-danger/10 text-danger' },
+  null: { icon: 'timer', tone: 'bg-warning/10 text-warning' },
+}
+
+/** Lets the teacher scan the column for wrong and ungraded answers; the text below says the same in words. */
+function StatusTile({ correct }: { correct: boolean | null }) {
+  const tile = statusTiles[String(correct) as 'true' | 'false' | 'null']
+  return (
+    <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-md ${tile.tone}`}>
+      <Icon name={tile.icon} className="size-5" />
+    </span>
   )
 }
 
