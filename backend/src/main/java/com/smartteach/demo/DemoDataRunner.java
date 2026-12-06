@@ -25,7 +25,8 @@ class DemoDataRunner implements ApplicationRunner {
         if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
             throw new IllegalStateException("The demo profile needs DEMO_PASSWORD (at least 8 characters)");
         }
+        long started = System.nanoTime();
         demoData.reset(properties.email(), password);
-        log.info("Demo data recreated for {}", properties.email());
+        log.info("Demo data recreated for {} in {} ms", properties.email(), (System.nanoTime() - started) / 1_000_000);
     }
 }

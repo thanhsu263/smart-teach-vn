@@ -7,7 +7,6 @@ import { Icon } from '../components/Icon'
 import { Pagination } from '../components/page'
 import { QueryState, SkeletonList } from '../components/states'
 import { badge, button, input, muted, select } from '../components/ui'
-import { initials } from '../lib/names'
 import { adminApi, type AdminUser } from './api'
 
 const grantOptions = [
@@ -112,9 +111,9 @@ function UserRow({ user }: { user: AdminUser }) {
     <li className="flex flex-wrap items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-page">
       <span
         aria-hidden="true"
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-tint text-sm font-bold text-primary"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-tint text-primary"
       >
-        {initials(user.fullName)}
+        <Icon name="user" className="size-5" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold break-words text-ink">{user.fullName}</p>

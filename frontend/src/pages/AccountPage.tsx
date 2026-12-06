@@ -3,10 +3,10 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/auth-context'
 import { DashboardCard } from '../components/DashboardCard'
 import { FormError, Switch } from '../components/form'
+import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { badge, button, muted, panel } from '../components/ui'
 import { api } from '../lib/api'
-import { initials } from '../lib/names'
 import type { User } from '../lib/types'
 
 export function AccountPage() {
@@ -30,9 +30,9 @@ export function AccountPage() {
         <section aria-label="Thông tin" className={`${panel} p-6 text-center lg:self-start`}>
           <span
             aria-hidden="true"
-            className="mx-auto grid size-20 place-items-center rounded-full bg-primary-tint text-2xl font-bold text-primary-deep"
+            className="mx-auto grid size-20 place-items-center rounded-full bg-primary-tint text-primary-deep"
           >
-            {initials(user.fullName)}
+            <Icon name="user" className="size-10" />
           </span>
           <h2 className="mt-4 text-heading text-ink">{user.fullName}</h2>
           <p className="mt-1 text-sm break-all text-ink-muted">{user.email}</p>

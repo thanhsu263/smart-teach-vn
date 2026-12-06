@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/auth-context'
-import { initials } from '../lib/names'
 import { Icon } from './Icon'
 
 /**
@@ -97,9 +96,9 @@ export function UserMenu() {
         </span>
         <span
           aria-hidden="true"
-          className="grid size-10 place-items-center rounded-full bg-primary-tint font-semibold text-primary-deep"
+          className="grid size-10 place-items-center rounded-full bg-primary-tint text-primary-deep"
         >
-          {initials(user?.fullName)}
+          <Icon name="user" className="size-5" />
         </span>
         <span className="sr-only">Tài khoản của {user?.fullName}</span>
         <Icon
