@@ -11,7 +11,7 @@ export function DemoButton({ className, children = 'Dùng tài khoản demo' }: 
   const navigate = useNavigate()
   const demo = useMutation({
     mutationFn: () => login(demoAccount!),
-    onSuccess: () => navigate('/classes', { replace: true }),
+    onSuccess: () => navigate('/dashboard', { replace: true }),
     // The login page shows the error and the server cold-start hint.
     onError: () => navigate('/login'),
   })

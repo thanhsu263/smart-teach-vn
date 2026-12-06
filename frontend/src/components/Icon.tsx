@@ -42,6 +42,8 @@ const paths = {
   sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
   window: 'M3 5h18v14H3zM3 9h18M6.5 7h.01M9 7h.01',
   chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
+  dashboard: 'M4 4h7v8H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-3.7 3.8-6 7.5-6s6.7 2.3 7.5 6',
 } as const
 
 export type IconName = keyof typeof paths

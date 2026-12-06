@@ -72,6 +72,14 @@ public interface AssignmentRepository extends JpaRepository<Assignment, Long> {
 
     long countByOwnerId(Long ownerId);
 
+    /** Published and accepting answers now: the same rule as {@code Assignment.isOpen}. */
+    @Query(value = """
+            SELECT count(*) FROM assignments
+            WHERE owner_id = :ownerId AND status = 'published'
+              AND (opens_at IS NULL OR opens_at <= :now) AND (due_at IS NULL OR due_at > :now)""",
+            nativeQuery = true)
+    long countOpen(Long ownerId, Instant now);
+
     /** {@code classId} null = all of the teacher's classes. The class name comes in the same query. */
     @Query(value = """
             select new com.smartteach.assignment.dto.AssignmentSummaryResponse(

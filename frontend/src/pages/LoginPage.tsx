@@ -21,7 +21,7 @@ type FormValues = z.infer<typeof schema>
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/classes'
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/dashboard'
   const { register, handleSubmit, formState } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
   const mutation = useMutation({
@@ -37,7 +37,7 @@ export function LoginPage() {
     : undefined
 
   return (
-    <AuthCard
+    <AuthCard homeLink
       title="Đăng nhập"
       description="Dành cho giáo viên"
       footer={

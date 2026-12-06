@@ -17,7 +17,7 @@ import { useSmoothScroll } from './useSmoothScroll'
 import './landing.css'
 
 // Public home page. It renders straight away for everyone; once the session refresh finds a signed-in
-// teacher, it sends them on to their classes.
+// teacher, it sends them on to their dashboard.
 export function LandingPage() {
   const { user } = useAuth()
   useSmoothScroll()
@@ -30,7 +30,7 @@ export function LandingPage() {
     }
   }, [])
 
-  if (user) return <Navigate to="/classes" replace />
+  if (user) return <Navigate to="/dashboard" replace />
 
   return (
     <div className="bg-page text-ink">

@@ -24,6 +24,12 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
     long countByAssignmentIdAndStatus(Long assignmentId, AttemptStatus status);
 
+    /** Submitted attempts with an essay the teacher has not graded yet, over all their assignments. */
+    @Query(value = """
+            SELECT count(*) FROM attempts t JOIN assignments a ON a.id = t.assignment_id
+            WHERE a.owner_id = :ownerId AND t.status = 'pending_review'""", nativeQuery = true)
+    long countPendingReview(Long ownerId);
+
     /** In progress, with a time limit that ran out before {@code cutoff}. */
     @Query(value = """
             SELECT t.* FROM attempts t JOIN assignments a ON a.id = t.assignment_id

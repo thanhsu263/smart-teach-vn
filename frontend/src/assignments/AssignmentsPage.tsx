@@ -4,12 +4,10 @@ import { Link, useSearchParams } from 'react-router'
 import { Icon } from '../components/Icon'
 import { PageHeader, Pagination } from '../components/page'
 import { EmptyState, QueryState } from '../components/states'
-import { button, card, muted, select } from '../components/ui'
+import { button, panel, select } from '../components/ui'
 import { assignmentApi, assignmentKeys } from './api'
 import { MAX_ASSIGNMENTS } from './schemas'
-import { StatusBadge } from './StatusBadge'
-
-const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
+import { AssignmentTable } from './AssignmentTable'
 
 export function AssignmentsPage() {
   // The class filter lives in the URL so "Bài tập của lớp" on a class page can link straight to it.
@@ -76,30 +74,9 @@ export function AssignmentsPage() {
       >
         {(data) => (
           <>
-            <ul className="space-y-3">
-              {data.content.map((a) => (
-                <li key={a.id}>
-                  <Link
-                    to={`/assignments/${a.id}`}
-                    className={`${card} group flex flex-wrap items-center gap-x-4 gap-y-2 transition-shadow hover:border-primary hover:shadow-raised`}
-                  >
-                    <div className="min-w-0 flex-1 basis-48">
-                      <p className="truncate text-heading text-ink group-hover:text-primary">{a.title}</p>
-                      <p className={muted}>
-                        {a.className}
-                        {a.dueAt && ` · Hạn ${dateFormat.format(new Date(a.dueAt))}`}
-                      </p>
-                    </div>
-                    {a.status !== 'draft' && (
-                      <span className="font-mono text-sm text-ink-muted" title="Mã bài">
-                        {a.publicCode}
-                      </span>
-                    )}
-                    <StatusBadge status={a.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className={`${panel} overflow-hidden`}>
+              <AssignmentTable items={data.content} topBorder={false} />
+            </div>
             <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />
           </>
         )}

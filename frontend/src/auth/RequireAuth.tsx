@@ -17,7 +17,7 @@ export function GuestOnly() {
   const { user, loading } = useAuth()
 
   if (loading) return <FullPageLoading />
-  if (user) return <Navigate to="/classes" replace />
+  if (user) return <Navigate to="/dashboard" replace />
   return <Outlet />
 }
 

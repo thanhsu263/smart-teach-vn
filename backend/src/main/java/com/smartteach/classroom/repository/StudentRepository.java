@@ -13,6 +13,9 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
 
     long countByClassroomId(Long classroomId);
 
+    @Query("select count(s) from Student s where s.classroom.ownerId = :ownerId")
+    long countByOwnerId(Long ownerId);
+
     @Query("select coalesce(max(s.position), -1) from Student s where s.classroom.id = :classroomId")
     int findMaxPosition(Long classroomId);
 
