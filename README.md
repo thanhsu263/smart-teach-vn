@@ -28,7 +28,14 @@ feel free to change anything.
 
 ## Screenshots
 
-Teacher pages on a laptop (1280×800):
+Landing page and the teacher dashboard on a laptop (1280×800):
+
+<table>
+  <tr><th>Landing page</th><th>Dashboard</th></tr>
+  <tr><td><img src="docs/screenshots/landing.png" alt="Landing page" width="390"></td><td><img src="docs/screenshots/dashboard.png" alt="Teacher dashboard" width="390"></td></tr>
+</table>
+
+Teacher pages (1280×800):
 
 <table>
   <tr><th>Assignment analytics</th><th>Quiz editor</th></tr>
@@ -39,15 +46,31 @@ Teacher pages on a laptop (1280×800):
   <tr><td><img src="docs/screenshots/live-host-lobby.png" alt="Live quiz: lobby (teacher)" width="390"></td><td><img src="docs/screenshots/live-host-reveal.png" alt="Live quiz: answers revealed (teacher)" width="390"></td></tr>
 </table>
 
-Student pages and the phone layout (375×812):
+Phone layout (375×812):
 
 <table>
-  <tr><th>Student answering</th><th>Student result</th><th>Login with the demo button</th></tr>
-  <tr><td><img src="docs/screenshots/student-attempt.png" alt="Student answering" width="250"></td><td><img src="docs/screenshots/student-result.png" alt="Student result" width="250"></td><td><img src="docs/screenshots/login-mobile.png" alt="Login with the demo button" width="250"></td></tr>
-  <tr><th>Live quiz: student answering</th><th>Live quiz: student after the reveal</th><th>Navigation drawer</th></tr>
-  <tr><td><img src="docs/screenshots/live-player-question.png" alt="Live quiz: student answering" width="250"></td><td><img src="docs/screenshots/live-player-reveal.png" alt="Live quiz: student after the reveal" width="250"></td><td><img src="docs/screenshots/mobile-menu.png" alt="Navigation drawer" width="250"></td></tr>
+  <tr><th>Landing page</th><th>Login with the demo button</th><th>Navigation drawer</th></tr>
+  <tr><td><img src="docs/screenshots/landing-mobile.png" alt="Landing page on a phone" width="250"></td><td><img src="docs/screenshots/login-mobile.png" alt="Login with the demo button" width="250"></td><td><img src="docs/screenshots/mobile-menu.png" alt="Navigation drawer" width="250"></td></tr>
+  <tr><th>Student answering</th><th>Student result</th><th>Live quiz: student answering</th></tr>
+  <tr><td><img src="docs/screenshots/student-attempt.png" alt="Student answering" width="250"></td><td><img src="docs/screenshots/student-result.png" alt="Student result" width="250"></td><td><img src="docs/screenshots/live-player-question.png" alt="Live quiz: student answering" width="250"></td></tr>
+  <tr><th>Live quiz: student after the reveal</th><th></th><th></th></tr>
+  <tr><td><img src="docs/screenshots/live-player-reveal.png" alt="Live quiz: student after the reveal" width="250"></td><td></td><td></td></tr>
 </table>
 
+### Lighthouse
+
+Production build, median of 3 runs, before → after the UI redesign (app shell, dashboard and
+landing page). "JS" is the gzip size of the scripts the page downloads.
+
+| Page | Performance 375 px | Performance 1280 px | Accessibility | JS (gzip) |
+|---|---|---|---|---|
+| Landing `/` (new) | 100 | 99 | 100 | 3D scene loads only on wide screens, after the page |
+| Login | 94 → 95 | 100 → 100 | 100 → 100 | 184.9 → 185.8 KB |
+| Classes | 97 → 94 | 100 → 100 | 100 → 100 | 187.4 → 188.5 KB |
+| Student assignment | 96 → 96 | 100 → 100 | 100 → 100 | 184.9 → 185.8 KB |
+
+All teacher-app JavaScript together grew from 273.9 to 279.8 KB gzip; CSS from 8.2 to 10.7 KB.
+More in [docs/features.md](docs/features.md#ui).
 
 ## Features
 
@@ -199,3 +222,15 @@ at the same moment get p95 313 ms with no errors. Details in
 - [docs/testing.md](docs/testing.md) – what the tests cover, performance and load tests
 - [docs/erd.md](docs/erd.md) – database schema
 - [loadtest/README.md](loadtest/README.md) – Gatling simulations
+
+## Credits
+
+- The landing page layout is inspired by the
+  [Hopewell](https://preview.themewagon.com/hopewell/) template from [ThemeWagon](https://themewagon.com/), and the teacher dashboard shell
+  by the Modernize (MUI) template from [AdminMart](https://adminmart.com/). Only the layout ideas were used: no
+  code, images, logos or text were copied, and no Bootstrap or MUI is installed.
+- `frontend/public/hero/models/eraser.glb`: "Eraser" by Poly by Google, licensed under
+  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), used unchanged (see
+  [ATTRIBUTION.md](frontend/public/hero/models/ATTRIBUTION.md)). The 3D classroom model is not
+  in the repository while its licence is being checked; without it the hero shows a CSS
+  background instead.

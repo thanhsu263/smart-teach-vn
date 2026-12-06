@@ -4,9 +4,10 @@ import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ConflictError, Field, FormError } from '../components/form'
+import { DashboardCard } from '../components/DashboardCard'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, Skeleton } from '../components/states'
-import { button, card, label, link, muted, select, textarea } from '../components/ui'
+import { button, label, link, muted, select, textarea } from '../components/ui'
 import { isModifiedElsewhere, problemOf } from '../lib/api'
 import type { Assignment } from '../lib/types'
 import { assignmentApi, assignmentKeys } from './api'
@@ -130,137 +131,149 @@ function EditorForm({ assignment }: { assignment?: Assignment }) {
     <form onSubmit={handleSubmit((form) => save.mutate(form))} className="space-y-6" noValidate>
       <PageHeader back={back} title={assignment ? 'Sửa bài tập' : 'Giao bài tập'} />
 
-      <section className={`${card} space-y-5`}>
-        {published ? (
-          // Not registered: the form keeps the default class and quiz ids, which cannot change now.
-          <p className="rounded-sm bg-primary-tint px-3 py-2 text-sm text-ink">
-            Lớp <strong>{assignment?.className}</strong> · Đã giao bài nên không đổi được lớp và quiz; vẫn sửa được hạn
-            nộp.
-          </p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              id="classId"
-              label="Lớp"
-              error={errors.classId?.message}
-              hint={
-                classes.data?.length === 0 && (
-                  <>
-                    Chưa có lớp nào.{' '}
-                    <Link to="/classes" className={link}>
-                      Tạo lớp trước
-                    </Link>
-                  </>
-                )
-              }
-            >
-              <select
-                id="classId"
-                className={`${select} w-full`}
-                aria-invalid={errors.classId ? true : undefined}
-                {...register('classId')}
-              >
-                <option value="">— Chọn lớp —</option>
-                {classes.data?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.studentCount} HS)
-                  </option>
-                ))}
-              </select>
-            </SelectField>
-            <SelectField
-              id="quizId"
-              label="Quiz"
-              error={errors.quizId?.message}
-              hint={
-                quizzes.data?.length === 0 && (
-                  <>
-                    Chưa có quiz nào.{' '}
-                    <Link to="/quizzes/new" className={link}>
-                      Soạn quiz trước
-                    </Link>
-                  </>
-                )
-              }
-            >
-              <select
-                id="quizId"
-                className={`${select} w-full`}
-                aria-invalid={errors.quizId ? true : undefined}
-                {...register('quizId')}
-              >
-                <option value="">— Chọn quiz —</option>
-                {quizzes.data?.map((q) => (
-                  <option key={q.id} value={q.id}>
-                    {q.title} ({q.questionCount} câu)
-                  </option>
-                ))}
-              </select>
-            </SelectField>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <DashboardCard title="Thông tin bài" className="self-start">
+          <div className="space-y-5">
+            {published ? (
+              // Not registered: the form keeps the default class and quiz ids, which cannot change now.
+              <p className="rounded-sm bg-primary-tint px-3 py-2 text-sm text-ink">
+                Lớp <strong>{assignment?.className}</strong> · Đã giao bài nên không đổi được lớp và quiz; vẫn sửa được hạn
+                nộp.
+              </p>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SelectField
+                  id="classId"
+                  label="Lớp"
+                  error={errors.classId?.message}
+                  hint={
+                    classes.data?.length === 0 && (
+                      <>
+                        Chưa có lớp nào.{' '}
+                        <Link to="/classes" className={link}>
+                          Tạo lớp trước
+                        </Link>
+                      </>
+                    )
+                  }
+                >
+                  <select
+                    id="classId"
+                    className={`${select} w-full`}
+                    aria-invalid={errors.classId ? true : undefined}
+                    {...register('classId')}
+                  >
+                    <option value="">— Chọn lớp —</option>
+                    {classes.data?.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.studentCount} HS)
+                      </option>
+                    ))}
+                  </select>
+                </SelectField>
+                <SelectField
+                  id="quizId"
+                  label="Quiz"
+                  error={errors.quizId?.message}
+                  hint={
+                    quizzes.data?.length === 0 && (
+                      <>
+                        Chưa có quiz nào.{' '}
+                        <Link to="/quizzes/new" className={link}>
+                          Soạn quiz trước
+                        </Link>
+                      </>
+                    )
+                  }
+                >
+                  <select
+                    id="quizId"
+                    className={`${select} w-full`}
+                    aria-invalid={errors.quizId ? true : undefined}
+                    {...register('quizId')}
+                  >
+                    <option value="">— Chọn quiz —</option>
+                    {quizzes.data?.map((q) => (
+                      <option key={q.id} value={q.id}>
+                        {q.title} ({q.questionCount} câu)
+                      </option>
+                    ))}
+                  </select>
+                </SelectField>
+              </div>
+            )}
+
+            <Field id="title" label="Tiêu đề" error={errors.title?.message} {...register('title')} />
+
+            <div className="space-y-1.5">
+              <label htmlFor="description" className={label}>
+                Hướng dẫn cho học sinh (không bắt buộc)
+              </label>
+              <textarea
+                id="description"
+                rows={3}
+                className={textarea}
+                aria-invalid={errors.description ? true : undefined}
+                aria-describedby={errors.description ? 'description-error' : undefined}
+                {...register('description')}
+              />
+              {errors.description && (
+                <p id="description-error" className="text-sm text-danger">
+                  {errors.description.message}
+                </p>
+              )}
+            </div>
           </div>
-        )}
+        </DashboardCard>
 
-        <Field id="title" label="Tiêu đề" error={errors.title?.message} {...register('title')} />
+        <div className="space-y-6">
+          <DashboardCard title="Thời gian">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                <Field
+                  id="opensAt"
+                  type="datetime-local"
+                  label="Mở lúc"
+                  hint="Để trống: mở ngay khi giao."
+                  {...register('opensAt')}
+                />
+                <Field
+                  id="dueAt"
+                  type="datetime-local"
+                  label="Hạn nộp"
+                  hint="Để trống: không có hạn."
+                  error={errors.dueAt?.message}
+                  {...register('dueAt')}
+                />
+              </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="description" className={label}>
-            Hướng dẫn cho học sinh (không bắt buộc)
-          </label>
-          <textarea
-            id="description"
-            rows={3}
-            className={textarea}
-            aria-invalid={errors.description ? true : undefined}
-            aria-describedby={errors.description ? 'description-error' : undefined}
-            {...register('description')}
-          />
-          {errors.description && (
-            <p id="description-error" className="text-sm text-danger">
-              {errors.description.message}
-            </p>
-          )}
+              <Field
+                id="timeLimitMinutes"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={300}
+                label="Thời gian làm bài (phút)"
+                hint="Tính từ lúc học sinh bắt đầu; hết giờ bài tự nộp. Để trống: không giới hạn."
+                error={errors.timeLimitMinutes?.message}
+                {...register('timeLimitMinutes')}
+              />
+            </div>
+          </DashboardCard>
+
+          <DashboardCard title="Kết quả cho học sinh">
+            <fieldset className="space-y-2">
+              <legend className={`${label} mb-2`}>Cho học sinh xem điểm và đáp án</legend>
+              {(['after_close', 'immediate'] as const).map((policy) => (
+                <label key={policy} className="flex min-h-11 items-center gap-3 text-ink">
+                  <input type="radio" className="size-5 accent-primary" value={policy} {...register('revealPolicy')} />
+                  {REVEAL_LABELS[policy]}
+                </label>
+              ))}
+            </fieldset>
+          </DashboardCard>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            id="opensAt"
-            type="datetime-local"
-            label="Mở lúc"
-            hint="Để trống: mở ngay khi giao."
-            {...register('opensAt')}
-          />
-          <Field
-            id="dueAt"
-            type="datetime-local"
-            label="Hạn nộp"
-            hint="Để trống: không có hạn."
-            error={errors.dueAt?.message}
-            {...register('dueAt')}
-          />
-        </div>
-
-        <Field
-          id="timeLimitMinutes"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={300}
-          label="Thời gian làm bài (phút)"
-          hint="Tính từ lúc học sinh bắt đầu; hết giờ bài tự nộp. Để trống: không giới hạn."
-          error={errors.timeLimitMinutes?.message}
-          {...register('timeLimitMinutes')}
-        />
-
-        <fieldset className="space-y-2">
-          <legend className={`${label} mb-2`}>Cho học sinh xem điểm và đáp án</legend>
-          {(['after_close', 'immediate'] as const).map((policy) => (
-            <label key={policy} className="flex min-h-11 items-center gap-3 text-ink">
-              <input type="radio" className="size-5 accent-primary" value={policy} {...register('revealPolicy')} />
-              {REVEAL_LABELS[policy]}
-            </label>
-          ))}
-        </fieldset>
-      </section>
+      </div>
 
       <FormError message={saveError} />
       {conflict && (

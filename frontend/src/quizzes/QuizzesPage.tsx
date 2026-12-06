@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon'
 import { ImportPanel } from '../components/ImportPanel'
 import { PageHeader, Pagination } from '../components/page'
 import { EmptyState, QueryState } from '../components/states'
-import { button, card, muted } from '../components/ui'
+import { button, muted, panel } from '../components/ui'
 import { problemOf } from '../lib/api'
 import type { QuizSummary } from '../lib/types'
 import { hostApi } from '../live/api'
@@ -80,7 +80,7 @@ export function QuizzesPage() {
       >
         {(data) => (
           <>
-            <ul className="space-y-3">
+            <ul className={`${panel} divide-y divide-border overflow-hidden`}>
               {data.content.map((quiz) => (
                 <QuizRow key={quiz.id} quiz={quiz} onCopied={() => setPage(0)} />
               ))}
@@ -135,18 +135,24 @@ function QuizRow({ quiz, onCopied }: { quiz: QuizSummary; onCopied: () => void }
         : undefined
 
   return (
-    <li className={`${card} space-y-3`}>
+    <li className="space-y-3 px-4 py-4 transition-colors duration-150 hover:bg-page md:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link to={`/quizzes/${quiz.id}`} className="group min-w-0 flex-1 rounded-sm">
-          <p className="truncate text-heading text-ink group-hover:text-primary">{quiz.title}</p>
-          <p className={muted}>
-            {quiz.questionCount} câu hỏi · Sửa lần cuối {dateFormat.format(new Date(quiz.updatedAt))}
-          </p>
+        <Link to={`/quizzes/${quiz.id}`} className="group flex min-w-0 flex-1 items-center gap-4 rounded-sm">
+          <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-tint text-primary">
+            <Icon name="quiz" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-heading text-ink group-hover:text-primary">{quiz.title}</span>
+            <span className={`${muted} block`}>
+              {quiz.questionCount} câu hỏi · Sửa lần cuối {dateFormat.format(new Date(quiz.updatedAt))}
+            </span>
+          </span>
         </Link>
-        <div className="flex flex-wrap gap-1">
+        {/* On a phone: "Chơi trực tiếp" on its own row, the other three evenly below it. */}
+        <div className="grid w-full grid-cols-3 gap-1 sm:flex sm:w-auto sm:flex-wrap">
           <button
             type="button"
-            className={button('primary', 'sm')}
+            className={`${button('primary', 'sm')} col-span-3`}
             disabled={play.isPending || quiz.questionCount === 0}
             title="Mở phòng có mã PIN, học sinh vào chơi trên điện thoại"
             onClick={() => play.mutate()}

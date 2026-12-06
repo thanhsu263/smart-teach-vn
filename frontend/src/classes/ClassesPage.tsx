@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { PageHeader, Pagination } from '../components/page'
 import { EmptyState, QueryState } from '../components/states'
-import { button, card, input } from '../components/ui'
+import { button, input, panel } from '../components/ui'
 import { problemOf } from '../lib/api'
 import { classApi, classKeys } from './api'
 import { classNameSchema, type NameForm } from './schemas'
@@ -41,18 +41,27 @@ export function ClassesPage() {
       >
         {(data) => (
           <>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
               {data.content.map((c) => (
                 <li key={c.id}>
                   <Link
                     to={`/classes/${c.id}`}
-                    className={`${card} block transition-shadow hover:border-primary hover:shadow-raised`}
+                    className={`${panel} group flex items-center gap-4 p-4 transition-[box-shadow,border-color] duration-200 hover:border-primary/40 hover:shadow-raised md:p-5`}
                   >
-                    <p className="truncate text-heading text-ink">{c.name}</p>
-                    <p className="mt-2 flex items-center gap-2 text-sm text-ink-muted">
-                      <Icon name="users" className="size-4" />
-                      {c.studentCount} học sinh
-                    </p>
+                    <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-tint text-primary">
+                      <Icon name="classes" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-heading text-ink group-hover:text-primary">{c.name}</span>
+                      <span className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-muted">
+                        <Icon name="users" className="size-4" />
+                        {c.studentCount > 0 ? `${c.studentCount} học sinh` : 'Chưa có học sinh'}
+                      </span>
+                    </span>
+                    <Icon
+                      name="next"
+                      className="size-5 shrink-0 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary"
+                    />
                   </Link>
                 </li>
               ))}

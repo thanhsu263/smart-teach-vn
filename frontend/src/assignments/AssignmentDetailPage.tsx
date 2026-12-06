@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useConfirm } from '../components/confirm-context'
+import { DashboardCard } from '../components/DashboardCard'
 import { FormError } from '../components/form'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, QueryState, Skeleton } from '../components/states'
 import { badge, button, card, link, muted, panel } from '../components/ui'
@@ -247,23 +248,33 @@ function AnalyticsSection({ id }: { id: number }) {
         <>
           <section className="grid gap-4 sm:grid-cols-3" aria-label="Tổng quan">
             <Stat
+              icon="check"
+              tone="bg-success/10 text-success"
               label={data.pendingReviewCount > 0 ? `Đã nộp · ${data.pendingReviewCount} bài chờ chấm` : 'Đã nộp'}
               value={`${data.submittedCount} / ${data.studentCount}`}
             />
-            <Stat label="Đang làm" value={String(data.inProgressCount)} />
-            <Stat label="Điểm trung bình" value={data.averageScore === null ? '—' : `${data.averageScore} / 100`} />
+            <Stat icon="timer" tone="bg-primary-tint text-primary" label="Đang làm" value={String(data.inProgressCount)} />
+            <Stat
+              icon="chart"
+              tone="bg-accent-tint text-brand"
+              label="Điểm trung bình"
+              value={data.averageScore === null ? '—' : `${data.averageScore} / 100`}
+            />
           </section>
 
           {/* Item analysis comes before the student list, which can be 40+ rows long. */}
           <QuestionStatsSection id={id} />
 
-          <section className={panel}>
-            <h2 className="px-5 pt-5 pb-3 text-heading text-ink">Học sinh</h2>
+          <DashboardCard
+            title="Học sinh"
+            description="Bấm tên học sinh đã nộp để xem bài và chấm câu tự luận."
+            flush
+          >
             {data.students.length === 0 ? (
               <p className={`${muted} px-5 pb-5`}>Lớp chưa có học sinh.</p>
             ) : (
               <table className="w-full text-sm">
-                <thead className="text-left text-ink-muted">
+                <thead className={tableHead}>
                   <tr>
                     <th className="px-5 py-2 font-semibold">Họ tên</th>
                     <th className="px-2 py-2 font-semibold">Trạng thái</th>
@@ -276,7 +287,7 @@ function AnalyticsSection({ id }: { id: number }) {
                 </thead>
                 <tbody>
                   {data.students.map((s) => (
-                    <tr key={s.studentId} className="border-t border-border">
+                    <tr key={s.studentId} className="border-t border-border transition-colors duration-150 hover:bg-page">
                       <td className="px-5 py-2.5 text-ink">
                         {/* Handed-in attempts open for reading and grading the essays. */}
                         {s.attemptId !== null && (s.status === 'submitted' || s.status === 'pending_review') ? (
@@ -301,7 +312,7 @@ function AnalyticsSection({ id }: { id: number }) {
                 </tbody>
               </table>
             )}
-          </section>
+          </DashboardCard>
         </>
       )}
     </QueryState>
@@ -318,16 +329,11 @@ function QuestionStatsSection({ id }: { id: number }) {
   const stats = useQuery({ queryKey: assignmentKeys.questionStats(id), queryFn: () => assignmentApi.questionStats(id) })
 
   return (
-    <section className={panel} aria-labelledby="question-stats-title">
-      <div className="space-y-1 px-5 pt-5 pb-3">
-        <h2 id="question-stats-title" className="text-heading text-ink">
-          Phân tích câu hỏi
-        </h2>
-        <p className={muted}>
-          Xếp từ câu khó nhất. Độ phân biệt = tỉ lệ đúng của 27% bài điểm cao nhất trừ 27% bài điểm thấp nhất (từ −1
-          đến 1); dưới 0.2 là câu chưa tách được học sinh giỏi với học sinh yếu.
-        </p>
-      </div>
+    <DashboardCard
+      title="Phân tích câu hỏi"
+      description="Xếp từ câu khó nhất. Độ phân biệt = tỉ lệ đúng của 27% bài điểm cao nhất trừ 27% bài điểm thấp nhất (từ −1 đến 1); dưới 0.2 là câu chưa tách được học sinh giỏi với học sinh yếu."
+      flush
+    >
       <QueryState
         query={stats}
         error="Không tải được phân tích câu hỏi."
@@ -351,7 +357,7 @@ function QuestionStatsSection({ id }: { id: number }) {
               )}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[40rem] text-sm">
-                  <thead className="text-left text-ink-muted">
+                  <thead className={tableHead}>
                     <tr>
                       <th className="px-5 py-2 font-semibold">Câu</th>
                       <th className="px-2 py-2 text-right font-semibold">Tỉ lệ đúng</th>
@@ -362,12 +368,12 @@ function QuestionStatsSection({ id }: { id: number }) {
                   </thead>
                   <tbody>
                     {[...data.questions].sort(byDifficulty).map((q) => (
-                      <tr key={q.position} className="border-t border-border align-top">
+                      <tr key={q.position} className="border-t border-border align-top transition-colors duration-150 hover:bg-page">
                         <td className="max-w-xs px-5 py-2.5 text-ink">
                           <span className="font-semibold">Câu {q.position + 1}.</span> {q.prompt}
                         </td>
                         <td className="px-2 py-2.5 text-right font-semibold whitespace-nowrap text-ink">
-                          {q.correctRate === null ? '—' : `${q.correctRate}%`}
+                          {q.correctRate === null ? '—' : <RateBar rate={q.correctRate} />}
                         </td>
                         <td className="px-2 py-2.5 text-right whitespace-nowrap">
                           {q.discrimination === null ? (
@@ -403,15 +409,37 @@ function QuestionStatsSection({ id }: { id: number }) {
           )
         }
       </QueryState>
-    </section>
+    </DashboardCard>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+const tableHead = 'bg-page/60 text-left text-xs tracking-wide text-ink-muted uppercase'
+
+function Stat({ icon, tone, label, value }: { icon: IconName; tone: string; label: string; value: string }) {
   return (
-    <div className={card}>
-      <p className={muted}>{label}</p>
-      <p className="mt-1 text-2xl font-bold text-ink">{value}</p>
+    <div className={`${card} flex items-center gap-4`}>
+      <span className={`grid size-11 shrink-0 place-items-center rounded-md ${tone}`}>
+        <Icon name={icon} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-2xl leading-tight font-bold text-ink tabular-nums">{value}</p>
+        <p className={muted}>{label}</p>
+      </div>
     </div>
+  )
+}
+
+/** The percentage with a short bar under it; red below 30%, the line the "Quá khó" flag uses. */
+function RateBar({ rate }: { rate: number }) {
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      {rate}%
+      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-border" aria-hidden="true">
+        <span
+          className={`block h-full rounded-full ${rate < 30 ? 'bg-danger' : 'bg-success'}`}
+          style={{ width: `${rate}%` }}
+        />
+      </span>
+    </span>
   )
 }

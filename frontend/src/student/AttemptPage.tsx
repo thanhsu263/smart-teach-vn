@@ -5,7 +5,7 @@ import { useConfirm } from '../components/confirm-context'
 import { FormError, Logo } from '../components/form'
 import { Icon } from '../components/Icon'
 import { EmptyState, ErrorState, Skeleton } from '../components/states'
-import { badge, button, card, input, muted, textarea } from '../components/ui'
+import { badge, button, input, muted, panel, textarea } from '../components/ui'
 import { problemOf } from '../lib/api'
 import type { AnswerValue, AttemptFile, AttemptResult, AttemptView } from '../lib/types'
 import { getToken, studentApi, studentKeys } from './api'
@@ -73,12 +73,12 @@ function Attempt({ id }: { id: number }) {
 function SheetSkeleton() {
   return (
     <div role="status" aria-label="Đang tải" className="space-y-4">
-      <div className={`${card} space-y-3`}>
+      <div className={`${panel} p-4 sm:p-5 space-y-3`}>
         <Skeleton className="h-7 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
       </div>
       {[0, 1].map((i) => (
-        <div key={i} className={`${card} space-y-3`}>
+        <div key={i} className={`${panel} p-4 sm:p-5 space-y-3`}>
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />
@@ -236,7 +236,7 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
 
   return (
     <>
-      <header className={`${card} space-y-1`}>
+      <header className={`${panel} p-4 sm:p-5 space-y-1`}>
         <h1 className="text-2xl font-bold text-ink">{view.assignmentTitle}</h1>
         <p className={muted}>
           {view.studentName}
@@ -254,7 +254,7 @@ function AnswerSheet({ view, onSubmitted }: { view: AttemptView; onSubmitted: (r
       <ol className="space-y-4">
         {/* Questions come in this attempt's own order; the number is the place shown, not the quiz position. */}
         {view.questions.map((q, index) => (
-          <li key={q.position} className={`${card} space-y-4`}>
+          <li key={q.position} className={`${panel} p-4 sm:p-5 space-y-4`}>
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-semibold text-ink">
                 <span className="text-primary">Câu {index + 1}.</span> {q.prompt}
@@ -534,7 +534,7 @@ function ResultView({ id, initial }: { id: number; initial: AttemptResult | null
 
   return (
     <>
-      <header className={`${card} space-y-1`}>
+      <header className={`${panel} p-4 sm:p-5 space-y-1`}>
         <h1 className="text-2xl font-bold text-ink">{r.assignmentTitle}</h1>
         <p className={muted}>
           {r.studentName}
@@ -555,7 +555,7 @@ function ResultView({ id, initial }: { id: number; initial: AttemptResult | null
         />
       ) : (
         <>
-          <div className={`${card} text-center`}>
+          <div className={`${panel} p-4 sm:p-5 text-center`}>
             <p className={muted}>Điểm</p>
             <p className="text-display text-primary">{r.score}</p>
             <p className={muted}>

@@ -8,7 +8,7 @@ import { ConflictError, FormError } from '../components/form'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, Skeleton } from '../components/states'
-import { badge, button, card, input, link, select, textarea } from '../components/ui'
+import { badge, button, card, input, link, panel, select, textarea } from '../components/ui'
 import { isModifiedElsewhere, problemOf } from '../lib/api'
 import type { QuestionKind, Quiz, QuizPayload } from '../lib/types'
 import { bankKeys, quizApi, quizKeys } from './api'
@@ -294,8 +294,8 @@ function QuestionCard({ form, index, count, onMove, onRemove }: QuestionCardProp
   const kindField = register(`questions.${index}.kind`)
 
   return (
-    <li className={`${card} space-y-4`}>
-      <div className="flex flex-wrap items-center gap-2">
+    <li className={panel}>
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 md:px-5">
         <h2 className="mr-1 text-heading text-ink">Câu {index + 1}</h2>
         <select
           aria-label={`Loại câu ${index + 1}`}
@@ -352,132 +352,134 @@ function QuestionCard({ form, index, count, onMove, onRemove }: QuestionCardProp
         </div>
       </div>
 
-      <div className="space-y-1">
-        <textarea
-          aria-label={`Nội dung câu ${index + 1}`}
-          placeholder="Nội dung câu hỏi"
-          rows={2}
-          aria-invalid={errors?.prompt ? true : undefined}
-          className={textarea}
-          {...register(`questions.${index}.prompt`)}
-        />
-        {errors?.prompt && <p className="text-sm text-danger">{errors.prompt.message}</p>}
-      </div>
+      <div className="space-y-4 p-4 md:p-5">
+        <div className="space-y-1">
+          <textarea
+            aria-label={`Nội dung câu ${index + 1}`}
+            placeholder="Nội dung câu hỏi"
+            rows={2}
+            aria-invalid={errors?.prompt ? true : undefined}
+            className={textarea}
+            {...register(`questions.${index}.prompt`)}
+          />
+          {errors?.prompt && <p className="text-sm text-danger">{errors.prompt.message}</p>}
+        </div>
 
-      {isEssay && (
-        <p className="text-sm text-ink-muted">
-          Học sinh viết bài hoặc nộp ảnh / PDF (tối đa 3 file, mỗi file 10 MB). Bạn chấm đạt / không đạt và nhận xét
-          trong trang kết quả bài tập. Câu tự luận không dùng được khi chơi trực tiếp.
-        </p>
-      )}
+        {isEssay && (
+          <p className="text-sm text-ink-muted">
+            Học sinh viết bài hoặc nộp ảnh / PDF (tối đa 3 file, mỗi file 10 MB). Bạn chấm đạt / không đạt và nhận xét
+            trong trang kết quả bài tập. Câu tự luận không dùng được khi chơi trực tiếp.
+          </p>
+        )}
 
-      {!isText && !isEssay && (
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm text-ink-muted">
-            {isMulti ? 'Tick mọi đáp án đúng.' : 'Chọn một đáp án đúng.'}
-          </legend>
-          {options.fields.map((field, j) => (
-            <div key={field.id} className="space-y-1">
-              <div className="flex items-center gap-2">
-                <input
-                  type={isMulti ? 'checkbox' : 'radio'}
-                  name={`correct-${index}`}
-                  aria-label={`Lựa chọn ${j + 1} là đáp án đúng`}
-                  className="size-5 shrink-0 accent-success"
-                  checked={optionValues[j]?.correct ?? false}
-                  onChange={(event) => markCorrect(j, event.target.checked)}
-                />
-                <input
-                  aria-label={`Lựa chọn ${j + 1} của câu ${index + 1}`}
-                  placeholder={`Lựa chọn ${j + 1}`}
-                  aria-invalid={errors?.options?.[j]?.label ? true : undefined}
-                  className={input}
-                  {...register(`questions.${index}.options.${j}.label`)}
-                />
-                {kind !== 'true_false' && (
+        {!isText && !isEssay && (
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm text-ink-muted">
+              {isMulti ? 'Tick mọi đáp án đúng.' : 'Chọn một đáp án đúng.'}
+            </legend>
+            {options.fields.map((field, j) => (
+              <div key={field.id} className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    type={isMulti ? 'checkbox' : 'radio'}
+                    name={`correct-${index}`}
+                    aria-label={`Lựa chọn ${j + 1} là đáp án đúng`}
+                    className="size-5 shrink-0 accent-success"
+                    checked={optionValues[j]?.correct ?? false}
+                    onChange={(event) => markCorrect(j, event.target.checked)}
+                  />
+                  <input
+                    aria-label={`Lựa chọn ${j + 1} của câu ${index + 1}`}
+                    placeholder={`Lựa chọn ${j + 1}`}
+                    aria-invalid={errors?.options?.[j]?.label ? true : undefined}
+                    className={input}
+                    {...register(`questions.${index}.options.${j}.label`)}
+                  />
+                  {kind !== 'true_false' && (
+                    <button
+                      type="button"
+                      className={button('ghost', 'sm')}
+                      aria-label={`Xoá lựa chọn ${j + 1}`}
+                      disabled={options.fields.length <= 2}
+                      onClick={() => {
+                        options.remove(j)
+                        revalidate()
+                      }}
+                    >
+                      <Icon name="close" className="size-4" />
+                    </button>
+                  )}
+                </div>
+                {errors?.options?.[j]?.label && (
+                  <p className="pl-7 text-sm text-danger">{errors.options[j].label.message}</p>
+                )}
+              </div>
+            ))}
+            {kind !== 'true_false' && options.fields.length < MAX_OPTIONS && (
+              <button
+                type="button"
+                className={`${link} text-sm`}
+                onClick={() => options.append({ label: '', correct: false })}
+              >
+                + Thêm lựa chọn
+              </button>
+            )}
+            {arrayError(errors?.options) && <p className="text-sm text-danger">{arrayError(errors?.options)}</p>}
+          </fieldset>
+        )}
+
+        {isText && (
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm text-ink-muted">Đáp án được chấp nhận (không phân biệt hoa thường).</legend>
+            {answers.fields.map((field, j) => (
+              <div key={field.id} className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    aria-label={`Đáp án ${j + 1} của câu ${index + 1}`}
+                    placeholder={`Đáp án ${j + 1}`}
+                    aria-invalid={errors?.acceptedAnswers?.[j]?.value ? true : undefined}
+                    className={input}
+                    {...register(`questions.${index}.acceptedAnswers.${j}.value`)}
+                  />
                   <button
                     type="button"
                     className={button('ghost', 'sm')}
-                    aria-label={`Xoá lựa chọn ${j + 1}`}
-                    disabled={options.fields.length <= 2}
+                    aria-label={`Xoá đáp án ${j + 1}`}
+                    disabled={answers.fields.length <= 1}
                     onClick={() => {
-                      options.remove(j)
+                      answers.remove(j)
                       revalidate()
                     }}
                   >
                     <Icon name="close" className="size-4" />
                   </button>
+                </div>
+                {errors?.acceptedAnswers?.[j]?.value && (
+                  <p className="text-sm text-danger">{errors.acceptedAnswers[j].value.message}</p>
                 )}
               </div>
-              {errors?.options?.[j]?.label && (
-                <p className="pl-7 text-sm text-danger">{errors.options[j].label.message}</p>
-              )}
-            </div>
-          ))}
-          {kind !== 'true_false' && options.fields.length < MAX_OPTIONS && (
-            <button
-              type="button"
-              className={`${link} text-sm`}
-              onClick={() => options.append({ label: '', correct: false })}
-            >
-              + Thêm lựa chọn
-            </button>
-          )}
-          {arrayError(errors?.options) && <p className="text-sm text-danger">{arrayError(errors?.options)}</p>}
-        </fieldset>
-      )}
+            ))}
+            {answers.fields.length < MAX_ANSWERS && (
+              <button
+                type="button"
+                className={`${link} text-sm`}
+                onClick={() => answers.append({ value: '' })}
+              >
+                + Thêm đáp án
+              </button>
+            )}
+            {arrayError(errors?.acceptedAnswers) && (
+              <p className="text-sm text-danger">{arrayError(errors?.acceptedAnswers)}</p>
+            )}
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input type="checkbox" className="size-4" {...register(`questions.${index}.ignoreDiacritics`)} />
+              Bỏ qua dấu khi chấm (“Ha Noi” cũng đúng với “Hà Nội”)
+            </label>
+          </fieldset>
+        )}
 
-      {isText && (
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm text-ink-muted">Đáp án được chấp nhận (không phân biệt hoa thường).</legend>
-          {answers.fields.map((field, j) => (
-            <div key={field.id} className="space-y-1">
-              <div className="flex items-center gap-2">
-                <input
-                  aria-label={`Đáp án ${j + 1} của câu ${index + 1}`}
-                  placeholder={`Đáp án ${j + 1}`}
-                  aria-invalid={errors?.acceptedAnswers?.[j]?.value ? true : undefined}
-                  className={input}
-                  {...register(`questions.${index}.acceptedAnswers.${j}.value`)}
-                />
-                <button
-                  type="button"
-                  className={button('ghost', 'sm')}
-                  aria-label={`Xoá đáp án ${j + 1}`}
-                  disabled={answers.fields.length <= 1}
-                  onClick={() => {
-                    answers.remove(j)
-                    revalidate()
-                  }}
-                >
-                  <Icon name="close" className="size-4" />
-                </button>
-              </div>
-              {errors?.acceptedAnswers?.[j]?.value && (
-                <p className="text-sm text-danger">{errors.acceptedAnswers[j].value.message}</p>
-              )}
-            </div>
-          ))}
-          {answers.fields.length < MAX_ANSWERS && (
-            <button
-              type="button"
-              className={`${link} text-sm`}
-              onClick={() => answers.append({ value: '' })}
-            >
-              + Thêm đáp án
-            </button>
-          )}
-          {arrayError(errors?.acceptedAnswers) && (
-            <p className="text-sm text-danger">{arrayError(errors?.acceptedAnswers)}</p>
-          )}
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" className="size-4" {...register(`questions.${index}.ignoreDiacritics`)} />
-            Bỏ qua dấu khi chấm (“Ha Noi” cũng đúng với “Hà Nội”)
-          </label>
-        </fieldset>
-      )}
-
-      <TagInput form={form} index={index} />
+        <TagInput form={form} index={index} />
+      </div>
     </li>
   )
 }

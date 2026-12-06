@@ -1,11 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useConfirm } from '../components/confirm-context'
+import { DashboardCard } from '../components/DashboardCard'
 import { FormError } from '../components/form'
 import { Icon } from '../components/Icon'
 import { Pagination } from '../components/page'
 import { QueryState, SkeletonList } from '../components/states'
-import { badge, button, card, input, muted, panel, select } from '../components/ui'
+import { badge, button, input, muted, select } from '../components/ui'
+import { initials } from '../lib/names'
 import { adminApi, type AdminUser } from './api'
 
 const grantOptions = [
@@ -33,15 +35,12 @@ export function ProUsersCard() {
   }
 
   return (
-    <section className={`${card} space-y-4`}>
-      <div>
-        <h2 className="text-heading text-ink">Người dùng & gói Pro</h2>
-        <p className={`mt-1 ${muted}`}>
-          Tìm theo email hoặc tên, cộng thêm ngày Pro (ví dụ sau khi giáo viên chuyển khoản) hoặc kết thúc Pro ngay.
-        </p>
-      </div>
-
-      <form onSubmit={search} role="search" className="flex gap-2">
+    <DashboardCard
+      title="Người dùng & gói Pro"
+      description="Tìm theo email hoặc tên, cộng thêm ngày Pro (ví dụ sau khi giáo viên chuyển khoản) hoặc kết thúc Pro ngay."
+      flush
+    >
+      <form onSubmit={search} role="search" className="flex gap-2 px-5 pb-4">
         <label htmlFor={searchId} className="sr-only">
           Tìm người dùng
         </label>
@@ -61,22 +60,30 @@ export function ProUsersCard() {
       <QueryState
         query={users}
         error="Không tải được danh sách người dùng."
-        loading={<SkeletonList rows={3} />}
+        loading={
+          <div className="px-5 pb-5">
+            <SkeletonList rows={3} />
+          </div>
+        }
         isEmpty={(data) => data.content.length === 0}
-        empty={<p className={muted}>Không có người dùng nào khớp.</p>}
+        empty={<p className={`${muted} px-5 pb-5`}>Không có người dùng nào khớp.</p>}
       >
         {(data) => (
           <>
-            <ul className={`${panel} divide-y divide-border`}>
+            <ul className="divide-y divide-border border-t border-border">
               {data.content.map((user) => (
                 <UserRow key={user.id} user={user} />
               ))}
             </ul>
-            <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />
+            {data.totalPages > 1 && (
+              <div className="border-t border-border px-5 py-4">
+                <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />
+              </div>
+            )}
           </>
         )}
       </QueryState>
-    </section>
+    </DashboardCard>
   )
 }
 
@@ -102,7 +109,13 @@ function UserRow({ user }: { user: AdminUser }) {
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+    <li className="flex flex-wrap items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-page">
+      <span
+        aria-hidden="true"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-tint text-sm font-bold text-primary"
+      >
+        {initials(user.fullName)}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold break-words text-ink">{user.fullName}</p>
         <p className="text-sm break-all text-ink-muted">{user.email}</p>

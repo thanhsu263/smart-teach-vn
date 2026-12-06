@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/auth-context'
+import { initials } from '../lib/names'
 import { Icon } from './Icon'
 
 /**
@@ -148,14 +149,4 @@ export function UserMenu() {
       </div>
     </div>
   )
-}
-
-/** "Nguyễn Minh Anh" -> "MA": the last two words, as Vietnamese names put the given name last. */
-function initials(name = '') {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(-2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('')
 }

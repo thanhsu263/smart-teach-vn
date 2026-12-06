@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/auth-context'
+import { DashboardCard } from '../components/DashboardCard'
 import { FormError } from '../components/form'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { QueryState, Skeleton } from '../components/states'
-import { badge, button, card, muted, panel } from '../components/ui'
+import { badge, button, card, muted } from '../components/ui'
 import { problemOf } from '../lib/api'
 import {
   billingApi,
@@ -29,8 +30,10 @@ export function PricingPage() {
     <div className="space-y-6">
       <PageHeader title="Gói Pro" description="Gói miễn phí đủ để dạy. Pro giúp mang tiện ích theo tài khoản." />
 
-      <section className={`${card} flex flex-wrap items-center gap-3`}>
-        <Icon name="star" className="size-6 text-primary" />
+      <section className={`${card} flex items-center gap-4`}>
+        <span className="grid size-11 shrink-0 place-items-center rounded-md bg-accent-tint text-brand">
+          <Icon name="star" />
+        </span>
         {user?.role === 'ADMIN' ? (
           <p className="text-ink">Tài khoản quản trị dùng được mọi tính năng Pro.</p>
         ) : user?.pro && user.proUntil ? (
@@ -60,7 +63,7 @@ export function PricingPage() {
         {(data) => (
           <>
             <div className="grid gap-4 md:grid-cols-3">
-              <section className={`${card} space-y-4`}>
+              <section className={`${card} flex flex-col gap-4`}>
                 <h2 className="text-heading text-ink">Miễn phí</h2>
                 <p className="text-2xl font-bold text-ink">0đ</p>
                 <Features items={freeFeatures} />
@@ -78,17 +81,21 @@ export function PricingPage() {
         )}
       </QueryState>
 
-      <section className="space-y-3">
-        <h2 className="text-heading text-ink">Lịch sử đơn hàng</h2>
+      <DashboardCard title="Lịch sử đơn hàng" flush>
         <QueryState
           query={orders}
           error="Không tải được lịch sử đơn hàng."
+          loading={
+            <div role="status" aria-label="Đang tải" className="px-5 pb-5">
+              <Skeleton className="h-10" />
+            </div>
+          }
           isEmpty={(list) => list.length === 0}
-          empty={<p className={muted}>Chưa có đơn nào.</p>}
+          empty={<p className={`${muted} px-5 pb-5`}>Chưa có đơn nào.</p>}
         >
           {(list) => <OrderTable orders={list} />}
         </QueryState>
-      </section>
+      </DashboardCard>
     </div>
   )
 }
@@ -104,7 +111,7 @@ function PlanCard({ plan, checkoutEnabled }: { plan: Plan; checkoutEnabled: bool
   const yearly = plan.plan === 'pro_year'
 
   return (
-    <section className={`${card} space-y-4 ${yearly ? 'ring-2 ring-primary' : ''}`}>
+    <section className={`${card} flex flex-col gap-4 ${yearly ? 'ring-2 ring-primary' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-heading text-ink">{planNames[plan.plan]}</h2>
         {yearly && <span className={badge('info')}>Tiết kiệm 2 tháng</span>}
@@ -113,9 +120,10 @@ function PlanCard({ plan, checkoutEnabled }: { plan: Plan; checkoutEnabled: bool
         {vnd(plan.priceVnd)} <span className="text-base font-normal text-ink-muted">/ {plan.days} ngày</span>
       </p>
       <Features items={proFeatures} />
+      {/* mt-auto keeps the buy buttons on one line when the cards differ in height. */}
       <button
         type="button"
-        className={`${button(yearly ? 'primary' : 'secondary')} w-full`}
+        className={`${button(yearly ? 'primary' : 'secondary')} mt-auto w-full`}
         disabled={!checkoutEnabled || buy.isPending}
         onClick={() => buy.mutate()}
       >
@@ -149,27 +157,27 @@ function Features({ items }: { items: string[] }) {
 
 function OrderTable({ orders }: { orders: Order[] }) {
   return (
-    <div className={`${panel} overflow-x-auto`}>
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-border text-ink-muted">
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[36rem] text-left text-sm">
+        <thead className="bg-page/60 text-xs tracking-wide text-ink-muted uppercase">
           <tr>
-            <th className="px-4 py-3 font-semibold">Mã đơn</th>
-            <th className="px-4 py-3 font-semibold">Gói</th>
-            <th className="px-4 py-3 font-semibold">Số tiền</th>
-            <th className="px-4 py-3 font-semibold">Ngày tạo</th>
-            <th className="px-4 py-3 font-semibold">Trạng thái</th>
+            <th className="px-5 py-2.5 font-semibold">Mã đơn</th>
+            <th className="px-4 py-2.5 font-semibold">Gói</th>
+            <th className="px-4 py-2.5 font-semibold">Số tiền</th>
+            <th className="px-4 py-2.5 font-semibold">Ngày tạo</th>
+            <th className="px-5 py-2.5 font-semibold">Trạng thái</th>
           </tr>
         </thead>
         <tbody>
           {orders.map((order) => (
-            <tr key={order.code} className="border-b border-border last:border-0">
-              <td className="px-4 py-3 font-mono text-ink">{order.code}</td>
+            <tr key={order.code} className="border-t border-border transition-colors duration-150 hover:bg-page">
+              <td className="px-5 py-3 font-mono text-ink">{order.code}</td>
               <td className="px-4 py-3 text-ink">
                 {order.plan ? planNames[order.plan] : `Quản trị viên tặng ${order.days} ngày`}
               </td>
               <td className="px-4 py-3 text-ink">{vnd(order.amountVnd)}</td>
               <td className="px-4 py-3 text-ink">{formatDate(order.createdAt)}</td>
-              <td className="px-4 py-3">
+              <td className="px-5 py-3 whitespace-nowrap">
                 <span className={badge(order.status === 'paid' ? 'success' : order.status === 'pending' ? 'warning' : 'neutral')}>
                   {statusLabels[order.status]}
                 </span>
