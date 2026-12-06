@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { z } from 'zod'
+import { DashboardCard } from '../components/DashboardCard'
 import { Field, FormError, SubmitButton } from '../components/form'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, Skeleton, Spinner } from '../components/states'
-import { badge, button, card, label, link, muted, textarea } from '../components/ui'
+import { badge, button, card, label, link, muted, panel, textarea } from '../components/ui'
 import { problemOf, tooManyRequestsMessage } from '../lib/api'
 import { MAX_FILE_BYTES } from '../lib/files'
 import type { Generation, QuestionKind, QuizPayload } from '../lib/types'
@@ -120,87 +121,117 @@ function GenerateFormCard({ used, limit }: { used: number; limit: number }) {
   })()
 
   return (
-    <form className={`${card} max-w-3xl space-y-5`} noValidate onSubmit={submit}>
-      <p className={muted}>
-        Hôm nay bạn còn <strong className="text-ink">{left}</strong> / {limit} lượt tạo.
-      </p>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <DashboardCard
+        title="Yêu cầu tạo câu hỏi"
+        actions={<span className={badge(left > 0 ? 'info' : 'warning')}>Còn {left} / {limit} lượt hôm nay</span>}
+      >
+        <form className="space-y-5" noValidate onSubmit={submit}>
+          <fieldset className="space-y-2">
+            <legend className={label}>Tài liệu</legend>
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2">
+                <input type="radio" value="text" {...register('source')} /> Dán văn bản
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="radio" value="pdf" {...register('source')} /> Tải file PDF
+              </label>
+            </div>
+          </fieldset>
 
-      <fieldset className="space-y-2">
-        <legend className={label}>Tài liệu</legend>
-        <div className="flex flex-wrap gap-4">
-          <label className="flex items-center gap-2">
-            <input type="radio" value="text" {...register('source')} /> Dán văn bản
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="radio" value="pdf" {...register('source')} /> Tải file PDF
-          </label>
-        </div>
-      </fieldset>
+          {source === 'text' ? (
+            <div className="space-y-1.5">
+              <label htmlFor="ai-text" className={label}>
+                Nội dung bài học
+              </label>
+              <textarea
+                id="ai-text"
+                rows={10}
+                className={textarea}
+                placeholder="Dán nội dung bài học, đề cương hoặc ghi chú…"
+                aria-invalid={formState.errors.text ? true : undefined}
+                aria-describedby="ai-text-hint"
+                {...register('text')}
+              />
+              <p id="ai-text-hint" className={formState.errors.text ? 'text-sm text-danger' : muted}>
+                {formState.errors.text?.message ?? `${textLength.toLocaleString('vi-VN')} / ${MAX_TEXT.toLocaleString('vi-VN')} ký tự`}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label htmlFor="ai-file" className={label}>
+                File PDF (tối đa 2 MB)
+              </label>
+              <input
+                id="ai-file"
+                type="file"
+                accept="application/pdf,.pdf"
+                className="block text-sm"
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null)
+                  setFileError(undefined)
+                }}
+              />
+              {fileError && <p className="text-sm text-danger">{fileError}</p>}
+            </div>
+          )}
 
-      {source === 'text' ? (
-        <div className="space-y-1.5">
-          <label htmlFor="ai-text" className={label}>
-            Nội dung bài học
-          </label>
-          <textarea
-            id="ai-text"
-            rows={10}
-            className={textarea}
-            placeholder="Dán nội dung bài học, đề cương hoặc ghi chú…"
-            aria-invalid={formState.errors.text ? true : undefined}
-            aria-describedby="ai-text-hint"
-            {...register('text')}
-          />
-          <p id="ai-text-hint" className={formState.errors.text ? 'text-sm text-danger' : muted}>
-            {formState.errors.text?.message ?? `${textLength.toLocaleString('vi-VN')} / ${MAX_TEXT.toLocaleString('vi-VN')} ký tự`}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-1.5">
-          <label htmlFor="ai-file" className={label}>
-            File PDF (tối đa 2 MB)
-          </label>
-          <input
-            id="ai-file"
-            type="file"
-            accept="application/pdf,.pdf"
-            className="block text-sm"
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null)
-              setFileError(undefined)
-            }}
-          />
-          {fileError && <p className="text-sm text-danger">{fileError}</p>}
-        </div>
-      )}
+          <div className="max-w-40">
+            <Field
+              id="ai-count"
+              label="Số câu"
+              type="number"
+              min={1}
+              max={MAX_COUNT}
+              error={formState.errors.count?.message}
+              {...register('count', { valueAsNumber: true })}
+            />
+          </div>
 
-      <div className="max-w-40">
-        <Field
-          id="ai-count"
-          label="Số câu"
-          type="number"
-          min={1}
-          max={MAX_COUNT}
-          error={formState.errors.count?.message}
-          {...register('count', { valueAsNumber: true })}
-        />
-      </div>
+          <fieldset className="space-y-2">
+            <legend className={label}>Loại câu</legend>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {KINDS.map((kind) => (
+                <label key={kind} className="flex items-center gap-2">
+                  <input type="checkbox" value={kind} {...register('kinds')} /> {KIND_LABELS[kind]}
+                </label>
+              ))}
+            </div>
+            {formState.errors.kinds && <p className="text-sm text-danger">{formState.errors.kinds.message}</p>}
+          </fieldset>
 
-      <fieldset className="space-y-2">
-        <legend className={label}>Loại câu</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {KINDS.map((kind) => (
-            <label key={kind} className="flex items-center gap-2">
-              <input type="checkbox" value={kind} {...register('kinds')} /> {KIND_LABELS[kind]}
-            </label>
-          ))}
-        </div>
-        {formState.errors.kinds && <p className="text-sm text-danger">{formState.errors.kinds.message}</p>}
-      </fieldset>
+          <FormError message={error} />
+          <SubmitButton pending={start.isPending}>Tạo nháp câu hỏi</SubmitButton>
+        </form>
+      </DashboardCard>
+      <HowItWorks />
+    </div>
+  )
+}
 
-      <FormError message={error} />
-      <SubmitButton pending={start.isPending}>Tạo nháp câu hỏi</SubmitButton>
-    </form>
+const STEPS = [
+  { title: 'Đưa tài liệu', text: 'Dán nội dung bài học hoặc tải một file PDF.' },
+  { title: 'AI viết nháp', text: 'Câu nào sai quy tắc của quiz bị loại ra, kèm lý do.' },
+  { title: 'Bạn duyệt', text: 'Chọn câu muốn giữ, sửa trong trình soạn rồi mới lưu.' },
+]
+
+function HowItWorks() {
+  return (
+    <DashboardCard title="Cách hoạt động" className="self-start">
+      <ol className="space-y-4">
+        {STEPS.map((step, index) => (
+          <li key={step.title} className="flex gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-tint text-sm font-semibold text-primary">
+              {index + 1}
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-ink">{step.title}</span>
+              <span className={`${muted} block`}>{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </DashboardCard>
   )
 }
 
@@ -281,32 +312,36 @@ function DraftReview({ job }: { job: Generation }) {
 
   return (
     <div className="max-w-3xl space-y-5">
-      <div className={`${card} space-y-4`}>
-        <Field
-          id="ai-title"
-          label="Tên quiz"
-          placeholder="Ví dụ: Quang hợp – Sinh 11"
-          value={title}
-          error={titleError}
-          onChange={(event) => setTitle(event.target.value)}
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className={button('primary')}
-            disabled={selected.length === 0 || titleError !== undefined}
-            onClick={open}
-          >
-            Mở {selected.length} câu trong trình soạn quiz
-          </button>
-          <NewRequestLink />
+      <DashboardCard
+        title="Lưu thành quiz"
+        description="Chưa có gì được lưu. Quiz chỉ được tạo khi bạn bấm Lưu trong trình soạn."
+      >
+        <div className="space-y-4">
+          <Field
+            id="ai-title"
+            label="Tên quiz"
+            placeholder="Ví dụ: Quang hợp – Sinh 11"
+            value={title}
+            error={titleError}
+            onChange={(event) => setTitle(event.target.value)}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className={button('primary')}
+              disabled={selected.length === 0 || titleError !== undefined}
+              onClick={open}
+            >
+              Mở {selected.length} câu trong trình soạn quiz
+            </button>
+            <NewRequestLink />
+          </div>
         </div>
-        <p className={muted}>Chưa có gì được lưu. Quiz chỉ được tạo khi bạn bấm Lưu trong trình soạn.</p>
-      </div>
+      </DashboardCard>
 
-      <ol className="space-y-3">
+      <ol className={`${panel} divide-y divide-border`}>
         {job.questions.map((question, index) => (
-          <li key={index} className={`${card} space-y-2`}>
+          <li key={index} className="space-y-2 p-4 transition-colors duration-150 hover:bg-page md:p-5">
             <label className="flex items-start gap-3">
               <input
                 type="checkbox"
