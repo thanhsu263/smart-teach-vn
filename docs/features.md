@@ -665,26 +665,49 @@ How it works:
 ## UI
 
 The frontend uses no UI kit: a small set of components written for this project on top of
-Tailwind CSS.
+Tailwind CSS. The layout of the landing page borrows ideas from the Hopewell template
+(ThemeWagon) and the teacher shell from Modernize (AdminMart); no code, images or text were
+taken from either (see [Credits](../README.md#credits)).
 
-- **Design tokens:** colours, shadows and type sizes come from the Figma design and live in
-  one Tailwind `@theme` block ([`frontend/src/index.css`](../frontend/src/index.css)), so pages
-  use names like `bg-primary` or `text-ink-muted` instead of raw colours. The font is Be
+- **Design tokens:** colours, shadows, radii and type sizes come from the Figma design and live
+  in one Tailwind `@theme` block ([`frontend/src/index.css`](../frontend/src/index.css)), so
+  pages use names like `bg-primary` or `text-ink-muted` instead of raw colours. The font is Be
   Vietnam Pro, self-hosted with only the Latin and Vietnamese subsets.
+- **Public landing page at `/`:** hero, real numbers (question types, class size), "why" and
+  "how it works" sections and a final call to action, with a sticky header, a sticky button
+  bar on phones and a back-to-top button. The 3D classroom in the hero is a separate chunk
+  (three.js) loaded only on screens at least 60rem wide, with WebGL2, without reduced motion
+  or data saver, and only if the model file exists; otherwise the hero keeps a CSS
+  background. Smooth scrolling (Lenis) is also loaded only on this page.
+- **Teacher shell:** a sidebar grouped into teaching, tools and account, with a "Pro" card at
+  the bottom, and a header with the account menu. Below 60rem the sidebar becomes a drawer.
+  Every page starts with the same `PageHeader`, and content sits in `DashboardCard` panels
+  (title, description, actions, then the body or a full-width table or list).
+- **Dashboard (`/dashboard`):** the page after signing in. Four counts (classes, students,
+  open assignments, answers waiting for grading) come from one request,
+  `GET /api/dashboard/summary`, next to the five newest assignments and shortcuts to the
+  common next steps.
 - **Every data view has four states:** a skeleton while loading, an empty state with the next
   action, an error with a retry button, and the data. When the first load or a sign-in takes
   more than a few seconds (the free backend is waking up), a hint explains the wait instead
   of an endless spinner.
 - **Phones first for students:** the student and live quiz pages are designed at 375 px wide
-  with large touch targets; the teacher pages collapse the sidebar into a drawer.
+  with large touch targets and keep their own simple layout, without the teacher shell.
 - **No surprises:** destructive actions (delete, submit, end a live game) ask for
   confirmation in an accessible native `<dialog>`.
 - **Routes are code-split**, so a student opening an assignment link does not download the
-  teacher pages.
+  teacher pages or the landing page.
 
-Lighthouse (production build, simulated mobile throttling, median of 3 runs):
+Lighthouse (production build, simulated mobile throttling at 375 px, desktop preset at
+1280 px, median of 3 runs), before → after the redesign:
 
-| Page | Performance (375 px / 1280 px) | Accessibility |
-|---|---|---|
-| Login | 96 / 100 | 100 |
-| Student assignment | 96 / 100 | 100 |
+| Page | Performance 375 px | Performance 1280 px | Accessibility | JS loaded (gzip) | CSS (gzip) |
+|---|---|---|---|---|---|
+| Landing `/` (new) | 100 | 99 | 100 | 3D scene after load, wide screens only | |
+| Login | 94 → 95 | 100 → 100 | 100 → 100 | 184.9 → 185.8 KB | 8.2 → 10.7 KB |
+| Classes | 97 → 94 | 100 → 100 | 100 → 100 | 187.4 → 188.5 KB | 8.2 → 10.7 KB |
+| Student assignment | 96 → 96 | 100 → 100 | 100 → 100 | 184.9 → 185.8 KB | 8.2 → 10.7 KB |
+
+All JavaScript of the app outside the landing page grew from 273.9 to 279.8 KB gzip (+5.9 KB).
+The landing page adds its own chunks (11.7 KB page, 6.2 KB smooth scrolling, 169 KB for the
+3D scene), which only visitors of `/` download.
