@@ -5,12 +5,13 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { z } from 'zod'
 import { useConfirm } from '../components/confirm-context'
+import { DashboardCard } from '../components/DashboardCard'
 import { FormError } from '../components/form'
 import { Icon } from '../components/Icon'
 import { ImportPanel } from '../components/ImportPanel'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, QueryState, Skeleton, SkeletonList } from '../components/states'
-import { button, card, input, muted, panel, textarea } from '../components/ui'
+import { button, input, textarea } from '../components/ui'
 import { problemOf } from '../lib/api'
 import type { ClassItem, Student, StudentCode } from '../lib/types'
 import { classApi, classKeys } from './api'
@@ -58,24 +59,34 @@ export function ClassDetailPage() {
 
       {newCodes.length > 0 && <NewCodesPanel codes={newCodes} onClose={() => setNewCodes([])} />}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-        <section className={panel} aria-labelledby="students-heading">
-          <h2 id="students-heading" className="border-b border-border px-5 py-4 text-heading text-ink">
-            Học sinh ({classroom.data.studentCount})
-          </h2>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <DashboardCard
+          title="Học sinh"
+          description={`${classroom.data.studentCount}/${MAX_STUDENTS} học sinh · mã chỉ hiện 4 ký tự cuối`}
+          flush
+        >
           <QueryState
             query={students}
             error="Không tải được danh sách học sinh."
-            loading={<SkeletonList rows={2} />}
+            loading={
+              <div className="px-5 pb-5">
+                <SkeletonList rows={2} />
+              </div>
+            }
             isEmpty={(data) => data.length === 0}
             empty={
-              <p className={`${muted} px-5 py-8 text-center`}>
-                Lớp chưa có học sinh. Dán danh sách tên vào ô “Thêm học sinh” để tạo mã cho cả lớp.
-              </p>
+              <div className="px-5 pb-5">
+                <EmptyState
+                  icon="users"
+                  title="Lớp chưa có học sinh"
+                  description="Dán danh sách tên vào ô “Thêm học sinh” hoặc nhập từ file để tạo mã cho cả lớp."
+                />
+              </div>
             }
           >
             {(data) => (
-              <ol className="divide-y divide-border">
+              // A container, so the code moves into its own column when the card is wide enough.
+              <ol className="@container divide-y divide-border border-t border-border">
                 {data.map((s, index) => (
                   <StudentRow
                     key={s.id}
@@ -88,7 +99,7 @@ export function ClassDetailPage() {
               </ol>
             )}
           </QueryState>
-        </section>
+        </DashboardCard>
 
         <div className="space-y-6 self-start">
           <AddStudentsForm
@@ -221,8 +232,8 @@ function StudentRow(props: {
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-      <span className="w-6 shrink-0 text-sm text-ink-muted">{index + 1}</span>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3 transition-colors duration-150 hover:bg-page">
+      <span className="w-6 shrink-0 text-sm text-ink-muted tabular-nums">{index + 1}</span>
       {editing ? (
         <div className="min-w-0 flex-1">
           <NameEditor
@@ -235,13 +246,13 @@ function StudentRow(props: {
         </div>
       ) : (
         <>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold text-ink">{student.name}</p>
-            <p className="font-mono text-sm text-ink-muted" title="4 ký tự cuối của mã">
+          <div className="min-w-0 flex-1 @xl:flex @xl:items-center @xl:gap-4">
+            <p className="truncate font-semibold text-ink @xl:flex-1">{student.name}</p>
+            <p className="font-mono text-sm text-ink-muted @xl:w-28 @xl:shrink-0" title="4 ký tự cuối của mã">
               Mã ••••{student.codeHint}
             </p>
           </div>
-          <div className="flex gap-1 max-sm:w-full max-sm:pl-10">
+          <div className="flex gap-1 @max-md:w-full @max-md:pl-10">
             <button type="button" className={button('ghost', 'sm')} onClick={() => setEditing(true)}>
               Sửa
             </button>
@@ -344,32 +355,31 @@ function AddStudentsForm(props: { classId: number; remaining: number; onAdded: (
       : undefined)
 
   return (
-    <form className={`${card} space-y-3`} noValidate onSubmit={handleSubmit((v) => add.mutate(v))}>
-      <div>
-        <h2 className="text-heading text-ink">Thêm học sinh</h2>
-        <p id="add-students-hint" className={muted}>
-          Mỗi dòng một tên. Còn trống {remaining} chỗ.
-        </p>
-      </div>
-      <textarea
-        aria-label="Danh sách tên học sinh"
-        aria-describedby={error ? 'add-students-error' : 'add-students-hint'}
-        rows={8}
-        placeholder={'Nguyễn Văn An\nTrần Thị Bình'}
-        aria-invalid={error ? true : undefined}
-        className={textarea}
-        {...register('names')}
-      />
-      {error && (
-        <p id="add-students-error" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      <button type="submit" className={`${button('primary')} w-full`} disabled={add.isPending || remaining <= 0}>
-        <Icon name="plus" />
-        Thêm và tạo mã
-      </button>
-    </form>
+    <DashboardCard
+      title="Thêm học sinh"
+      description={<span id="add-students-hint">Mỗi dòng một tên. Còn trống {remaining} chỗ.</span>}
+    >
+      <form className="space-y-3" noValidate onSubmit={handleSubmit((v) => add.mutate(v))}>
+        <textarea
+          aria-label="Danh sách tên học sinh"
+          aria-describedby={error ? 'add-students-error' : 'add-students-hint'}
+          rows={8}
+          placeholder={'Nguyễn Văn An\nTrần Thị Bình'}
+          aria-invalid={error ? true : undefined}
+          className={textarea}
+          {...register('names')}
+        />
+        {error && (
+          <p id="add-students-error" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <button type="submit" className={`${button('primary')} w-full`} disabled={add.isPending || remaining <= 0}>
+          <Icon name="plus" />
+          Thêm và tạo mã
+        </button>
+      </form>
+    </DashboardCard>
   )
 }
 
