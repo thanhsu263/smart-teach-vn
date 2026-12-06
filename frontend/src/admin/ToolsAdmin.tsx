@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useConfirm } from '../components/confirm-context'
+import { DashboardCard } from '../components/DashboardCard'
 import { ConflictError, FormError, Switch } from '../components/form'
 import { Icon } from '../components/Icon'
 import { QueryState, SkeletonList } from '../components/states'
-import { badge, button, card, input, label, muted, panel, select } from '../components/ui'
+import { badge, button, input, label, muted, select } from '../components/ui'
 import { isModifiedElsewhere, problemOf } from '../lib/api'
 import { accessLabels, type ToolAccess } from '../tools/api'
 import { pickableToolIcons, toolIcon } from '../tools/icons'
@@ -56,28 +57,36 @@ export function ToolsCard() {
   }
 
   return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-heading text-ink">Tiện ích lớp học</h2>
-        <p className={`mt-1 ${muted}`}>
-          Thứ tự, quyền dùng và bật/tắt các tiện ích ở trang /tools. Tiện ích có sẵn chỉ tắt được, không xoá.
-        </p>
-      </div>
+    <DashboardCard
+      title="Tiện ích lớp học"
+      description="Thứ tự, quyền dùng và bật/tắt các tiện ích ở trang /tools. Tiện ích có sẵn chỉ tắt được, không xoá."
+      flush
+    >
+      {failed && (
+        <div className="px-5 pb-4">
+          {isModifiedElsewhere(failed) ? (
+            <ConflictError
+              message="Tiện ích vừa được sửa ở nơi khác."
+              onReload={reload}
+              reloading={tools.isFetching}
+            />
+          ) : (
+            <FormError message={errorMessage(failed)} />
+          )}
+        </div>
+      )}
 
-      {failed &&
-        (isModifiedElsewhere(failed) ? (
-          <ConflictError
-            message="Tiện ích vừa được sửa ở nơi khác."
-            onReload={reload}
-            reloading={tools.isFetching}
-          />
-        ) : (
-          <FormError message={errorMessage(failed)} />
-        ))}
-
-      <QueryState query={tools} error="Không tải được danh sách tiện ích." loading={<SkeletonList rows={4} />}>
+      <QueryState
+        query={tools}
+        error="Không tải được danh sách tiện ích."
+        loading={
+          <div className="px-5 pb-5">
+            <SkeletonList rows={4} />
+          </div>
+        }
+      >
         {(list) => (
-          <ul className={`${panel} divide-y divide-border`}>
+          <ul className="divide-y divide-border border-t border-border">
             {list.map((tool, i) => (
               <ToolRow
                 key={tool.id}
@@ -94,8 +103,10 @@ export function ToolsCard() {
         )}
       </QueryState>
 
-      <AddToolForm onAdded={(tool) => saved([...(tools.data ?? []), tool])} />
-    </section>
+      <div className="border-t border-border p-5">
+        <AddToolForm onAdded={(tool) => saved([...(tools.data ?? []), tool])} />
+      </div>
+    </DashboardCard>
   )
 }
 
@@ -148,7 +159,7 @@ function ToolRow({
   }
 
   return (
-    <li className="space-y-3 p-4">
+    <li className="space-y-3 px-5 py-4 transition-colors duration-150 hover:bg-page">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-col">
           <button
@@ -170,10 +181,11 @@ function ToolRow({
             <Icon name="down" className="size-4" />
           </button>
         </div>
-        <span aria-hidden="true" className="grid size-10 place-items-center rounded-md bg-primary-tint text-primary">
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-tint text-primary">
           <Icon name={toolIcon(tool.icon)} />
         </span>
-        <div className="min-w-0 flex-1">
+        {/* min-w-40: on phones the controls drop to the next line instead of squeezing the name. */}
+        <div className="min-w-40 flex-1">
           <p className="font-semibold text-ink">
             {tool.name} <span className={badge(builtIn ? 'neutral' : 'info')}>{kindLabels[tool.kind]}</span>
           </p>
@@ -215,7 +227,7 @@ function ToolRow({
       </div>
 
       {editing && (
-        <form onSubmit={submitEdit} className="grid gap-3 rounded-md bg-page p-3 sm:grid-cols-2">
+        <form onSubmit={submitEdit} className="grid gap-3 rounded-md border border-border bg-surface p-4 sm:grid-cols-2">
           <TextField name="name" label="Tên" defaultValue={tool.name} maxLength={60} required />
           <IconField defaultValue={tool.icon} />
           <TextField name="description" label="Mô tả" defaultValue={tool.description ?? ''} maxLength={200} />
@@ -258,7 +270,7 @@ function AddToolForm({ onAdded }: { onAdded: (tool: AdminTool) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className={`${card} grid gap-3 sm:grid-cols-2`}>
+    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
       <h3 className="font-semibold text-ink sm:col-span-2">Thêm link hoặc trang nhúng</h3>
       <FormError message={create.error ? errorMessage(create.error) : undefined} />
       <div className="space-y-1.5">
@@ -351,24 +363,29 @@ export function UserToolsCard() {
   return (
     <QueryState query={settings} error="Không tải được cài đặt." loading={<SkeletonList rows={1} />}>
       {(data) => (
-        <section className={`${card} max-w-xl space-y-3`}>
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-heading text-ink">Cho người dùng thêm tiện ích</h2>
-              <p className={`mt-1 ${muted}`}>
-                Bật để giáo viên tự thêm link tiện ích của mình. Hiện mới có công tắc; phần giáo viên tự thêm sẽ làm
-                sau.
-              </p>
-            </div>
+        <DashboardCard
+          title="Cho người dùng thêm tiện ích"
+          description="Bật để giáo viên tự thêm link tiện ích của mình."
+          actions={
             <Switch
               checked={data.userToolsEnabled}
               label="Cho người dùng thêm tiện ích"
               disabled={toggle.isPending}
               onChange={(userToolsEnabled) => toggle.mutate({ userToolsEnabled })}
             />
+          }
+        >
+          <div className="space-y-3 text-sm">
+            {toggle.isError && <FormError message="Không đổi được cài đặt. Thử lại." />}
+            <p className="flex items-center gap-3">
+              <span className="text-ink-muted">Trạng thái</span>
+              <span className={badge(data.userToolsEnabled ? 'success' : 'neutral')}>
+                {data.userToolsEnabled ? 'Đang bật' : 'Đang tắt'}
+              </span>
+            </p>
+            <p className={muted}>Hiện mới có công tắc; phần giáo viên tự thêm sẽ làm sau.</p>
           </div>
-          {toggle.isError && <FormError message="Không đổi được cài đặt. Thử lại." />}
-        </section>
+        </DashboardCard>
       )}
     </QueryState>
   )

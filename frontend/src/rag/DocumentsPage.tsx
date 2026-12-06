@@ -3,11 +3,12 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/auth-context'
 import { useConfirm } from '../components/confirm-context'
+import { DashboardCard } from '../components/DashboardCard'
 import { Field, FormError } from '../components/form'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/page'
 import { EmptyState, QueryState } from '../components/states'
-import { button, card, label, muted, panel, textarea } from '../components/ui'
+import { badge, button, label, muted, panel, textarea } from '../components/ui'
 import { MAX_FILE_BYTES } from '../lib/files'
 import { ChatPanel } from './ChatPanel'
 import { addErrorMessage, DOCUMENT_TYPES, ragApi, ragKeys, type Documents } from './api'
@@ -34,9 +35,17 @@ export function DocumentsPage() {
                 {pro ? <AddDocument limits={data} full={data.documents.length >= data.limit} /> : <ProUpsell />}
                 <DocumentList data={data} />
               </div>
-              <section aria-label="Hỏi đáp tài liệu" className={`${panel} lg:sticky lg:top-24`}>
+              <section aria-labelledby="documents-chat-title" className={`${panel} lg:sticky lg:top-24`}>
+                <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-primary-tint text-primary">
+                    <Icon name="chat" className="size-5" />
+                  </span>
+                  <h2 id="documents-chat-title" className="text-heading text-ink">
+                    Hỏi đáp tài liệu
+                  </h2>
+                </div>
                 <ChatPanel
-                  className="h-[min(36rem,calc(100vh-10rem))]"
+                  className="h-[min(32rem,calc(100vh-15rem))]"
                   ask={ragApi.askDocuments}
                   disabled={!pro || data.documents.length === 0}
                   placeholder="Hỏi về tài liệu của bạn…"
@@ -59,10 +68,11 @@ export function DocumentsPage() {
 
 function ProUpsell() {
   return (
-    <div className={`${card} space-y-3`}>
-      <h2 className="flex items-center gap-2 text-heading text-ink">
-        <Icon name="star" className="size-5 text-primary" /> Tính năng của gói Pro
-      </h2>
+    <div className={`${panel} space-y-3 p-5`}>
+      <span className="grid size-10 place-items-center rounded-full bg-accent text-brand">
+        <Icon name="star" className="size-5" />
+      </span>
+      <h2 className="text-heading text-ink">Tính năng của gói Pro</h2>
       <p className={muted}>Nâng cấp Pro để tải lên tới 20 tài liệu và hỏi đáp trên chính tài liệu của bạn.</p>
       <Link to="/pricing" className={button('primary', 'sm')}>
         Xem gói Pro
@@ -111,84 +121,85 @@ function AddDocument({ limits, full }: { limits: Pick<Documents, 'limit' | 'maxC
   }
 
   return (
-    <form className={`${card} space-y-4`} noValidate onSubmit={submit}>
-      <h2 className="text-heading text-ink">Thêm tài liệu</h2>
-      {full ? (
-        <p className={muted}>Bạn đã có {limits.limit} tài liệu, mức tối đa. Xoá bớt để thêm tài liệu mới.</p>
-      ) : (
-        <>
-          <fieldset className="flex gap-4">
-            <legend className="sr-only">Nguồn tài liệu</legend>
-            {(
-              [
-                ['file', 'Tải file lên'],
-                ['text', 'Dán nội dung'],
-              ] as const
-            ).map(([value, name]) => (
-              <label key={value} className="flex items-center gap-2 text-sm font-semibold text-ink">
+    <DashboardCard title="Thêm tài liệu">
+      <form className="space-y-4" noValidate onSubmit={submit}>
+        {full ? (
+          <p className={muted}>Bạn đã có {limits.limit} tài liệu, mức tối đa. Xoá bớt để thêm tài liệu mới.</p>
+        ) : (
+          <>
+            <fieldset className="flex gap-4">
+              <legend className="sr-only">Nguồn tài liệu</legend>
+              {(
+                [
+                  ['file', 'Tải file lên'],
+                  ['text', 'Dán nội dung'],
+                ] as const
+              ).map(([value, name]) => (
+                <label key={value} className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <input
+                    type="radio"
+                    name="source"
+                    value={value}
+                    checked={source === value}
+                    onChange={() => setSource(value)}
+                    className="size-4 accent-primary"
+                  />
+                  {name}
+                </label>
+              ))}
+            </fieldset>
+
+            {source === 'file' ? (
+              <div className="space-y-1.5">
+                <label htmlFor="document-file" className={label}>
+                  File
+                </label>
                 <input
-                  type="radio"
-                  name="source"
-                  value={value}
-                  checked={source === value}
-                  onChange={() => setSource(value)}
-                  className="size-4 accent-primary"
+                  key={fileKey}
+                  id="document-file"
+                  type="file"
+                  accept={DOCUMENT_TYPES}
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  className="block w-full text-sm text-ink file:mr-3 file:rounded-sm file:border-0 file:bg-primary-tint file:px-3 file:py-2 file:font-semibold file:text-primary"
                 />
-                {name}
-              </label>
-            ))}
-          </fieldset>
+                <p className={muted}>.txt, .md hoặc Word (.docx), tối đa 2 MB. Chưa hỗ trợ PDF.</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <label htmlFor="document-text" className={label}>
+                  Nội dung
+                </label>
+                <textarea
+                  id="document-text"
+                  rows={8}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  className={textarea}
+                />
+                <p className={muted}>
+                  {text.length.toLocaleString('vi-VN')} / {limits.maxChars.toLocaleString('vi-VN')} ký tự
+                </p>
+              </div>
+            )}
 
-          {source === 'file' ? (
-            <div className="space-y-1.5">
-              <label htmlFor="document-file" className={label}>
-                File
-              </label>
-              <input
-                key={fileKey}
-                id="document-file"
-                type="file"
-                accept={DOCUMENT_TYPES}
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-sm text-ink file:mr-3 file:rounded-sm file:border-0 file:bg-primary-tint file:px-3 file:py-2 file:font-semibold file:text-primary"
-              />
-              <p className={muted}>.txt, .md hoặc Word (.docx), tối đa 2 MB. Chưa hỗ trợ PDF.</p>
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <label htmlFor="document-text" className={label}>
-                Nội dung
-              </label>
-              <textarea
-                id="document-text"
-                rows={8}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                className={textarea}
-              />
-              <p className={muted}>
-                {text.length.toLocaleString('vi-VN')} / {limits.maxChars.toLocaleString('vi-VN')} ký tự
-              </p>
-            </div>
-          )}
+            <Field
+              id="document-title"
+              label={source === 'file' ? 'Tên tài liệu (không bắt buộc)' : 'Tên tài liệu'}
+              hint={source === 'file' ? 'Để trống thì dùng tên file.' : undefined}
+              maxLength={200}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
 
-          <Field
-            id="document-title"
-            label={source === 'file' ? 'Tên tài liệu (không bắt buộc)' : 'Tên tài liệu'}
-            hint={source === 'file' ? 'Để trống thì dùng tên file.' : undefined}
-            maxLength={200}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-
-          <FormError message={formError ?? (add.isError ? addErrorMessage(add.error, limits) : undefined)} />
-          <button type="submit" disabled={add.isPending} className={button('primary')}>
-            <Icon name="upload" />
-            {add.isPending ? 'Đang xử lý…' : 'Thêm tài liệu'}
-          </button>
-        </>
-      )}
-    </form>
+            <FormError message={formError ?? (add.isError ? addErrorMessage(add.error, limits) : undefined)} />
+            <button type="submit" disabled={add.isPending} className={button('primary')}>
+              <Icon name="upload" />
+              {add.isPending ? 'Đang xử lý…' : 'Thêm tài liệu'}
+            </button>
+          </>
+        )}
+      </form>
+    </DashboardCard>
   )
 }
 
@@ -211,20 +222,24 @@ function DocumentList({ data }: { data: Documents }) {
   }
 
   return (
-    <section aria-labelledby="documents-heading" className={panel}>
-      <h2 id="documents-heading" className="flex items-center justify-between px-5 pt-4 text-heading text-ink">
-        Tài liệu của bạn
-        <span className={muted}>
+    <DashboardCard
+      title="Tài liệu của bạn"
+      flush
+      actions={
+        <span className={badge('neutral')}>
           {data.documents.length} / {data.limit}
         </span>
-      </h2>
+      }
+    >
       {data.documents.length === 0 ? (
-        <p className={`${muted} px-5 pt-2 pb-5`}>Chưa có tài liệu nào.</p>
+        <p className={`${muted} px-5 pb-5`}>Chưa có tài liệu nào.</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border border-t border-border">
           {data.documents.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 px-5 py-3">
-              <Icon name="book" className="size-5 shrink-0 text-primary" />
+            <li key={d.id} className="flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-page">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary-tint text-primary">
+                <Icon name="book" className="size-5" />
+              </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink" title={d.title}>
                   {d.title}
@@ -247,6 +262,6 @@ function DocumentList({ data }: { data: Documents }) {
         </ul>
       )}
       {remove.isError && <p className="px-5 pb-4 text-sm text-danger">Không xoá được tài liệu, vui lòng thử lại.</p>}
-    </section>
+    </DashboardCard>
   )
 }
