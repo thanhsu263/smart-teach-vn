@@ -40,6 +40,15 @@ public class ClassroomService {
         return PageResponse.from(classroomRepository.findSummaries(ownerId, page));
     }
 
+    public long countClasses(Long ownerId) {
+        return classroomRepository.countByOwnerId(ownerId);
+    }
+
+    /** Students in all of the teacher's classes. */
+    public long countStudents(Long ownerId) {
+        return studentRepository.countByOwnerId(ownerId);
+    }
+
     public ClassResponse get(Long ownerId, Long classId) {
         Classroom classroom = findOwned(ownerId, classId);
         return mapper.toResponse(classroom, studentRepository.countByClassroomId(classId));

@@ -99,3 +99,7 @@ docker-data/
 *.mdf
 *.ldf
 *.bak
+
+# Hero classroom model and its render: licence not confirmed yet, kept local only.
+frontend/public/hero/models/classroom.glb
+frontend/public/hero/classroom-poster.webp

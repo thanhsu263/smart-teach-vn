@@ -13,6 +13,9 @@ import { ToolsLayout } from './tools/ToolsLayout'
 // render after one download. Pages reached inside the teacher app, and the live quiz with its
 // WebSocket client, load on demand.
 const pages = {
+  // Its own chunk: /s/:code and /play never load landing code (or three.js), and the landing loads neither.
+  landing: () => import('./landing/LandingPage').then((m) => ({ Component: m.LandingPage })),
+  dashboard: () => import('./dashboard/DashboardPage').then((m) => ({ Component: m.DashboardPage })),
   classes: () => import('./classes/ClassesPage').then((m) => ({ Component: m.ClassesPage })),
   classDetail: () => import('./classes/ClassDetailPage').then((m) => ({ Component: m.ClassDetailPage })),
   quizzes: () => import('./quizzes/QuizzesPage').then((m) => ({ Component: m.QuizzesPage })),
@@ -41,6 +44,8 @@ const router = createBrowserRouter([
     // Shown only while the code for a lazy page opened directly is downloading.
     hydrateFallbackElement: <div className="min-h-screen" />,
     children: [
+      // Public home page; a signed-in teacher is sent on to their dashboard.
+      { path: '/', lazy: pages.landing },
       {
         element: <GuestOnly />,
         children: [
@@ -54,7 +59,7 @@ const router = createBrowserRouter([
           {
             element: <AppLayout />,
             children: [
-              { path: '/', element: <Navigate to="/classes" replace /> },
+              { path: '/dashboard', lazy: pages.dashboard },
               { path: '/classes', lazy: pages.classes },
               { path: '/classes/:id', lazy: pages.classDetail },
               { path: '/quizzes', lazy: pages.quizzes },

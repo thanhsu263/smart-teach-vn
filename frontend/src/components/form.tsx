@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router'
 import { button, input, label as labelClass } from './ui'
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -48,22 +49,35 @@ export function Logo({ inverse = false, className = '' }: { inverse?: boolean; c
   )
 }
 
-/** Centered card used by sign-in, sign-up and the student entry pages. */
+/**
+ * White card centred on a soft background, logo above. Used by sign-in, sign-up and the student entry
+ * pages; `homeLink` makes the logo a link back to the home page (teacher pages only, so a student in
+ * the middle of a quiz is not sent away).
+ */
 export function AuthCard({
   title,
   description,
   children,
   footer,
+  homeLink = false,
 }: {
   title: string
   description?: ReactNode
   children: ReactNode
   footer?: ReactNode
+  homeLink?: boolean
 }) {
+  const logo = <Logo className="text-lg" />
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-4 py-10">
-      <Logo className="text-lg" />
-      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-raised sm:p-8">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-page bg-[radial-gradient(40rem_24rem_at_12%_0%,color-mix(in_srgb,var(--color-primary)_12%,transparent),transparent),radial-gradient(36rem_22rem_at_90%_100%,color-mix(in_srgb,var(--color-accent)_22%,transparent),transparent)] px-4 py-10">
+      {homeLink ? (
+        <Link to="/" aria-label="SmartTeach – trang chủ" className="rounded-sm">
+          {logo}
+        </Link>
+      ) : (
+        logo
+      )}
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-6 shadow-float sm:p-8">
         <h1 className="text-2xl font-bold text-ink">{title}</h1>
         {description && <p className="mt-1 text-ink-muted">{description}</p>}
         <div className="mt-6">{children}</div>

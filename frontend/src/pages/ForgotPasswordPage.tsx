@@ -30,7 +30,7 @@ export function ForgotPasswordPage() {
   // The backend answers 204 whether or not the email has an account, so the page says the same.
   if (mutation.isSuccess) {
     return (
-      <AuthCard title="Kiểm tra email" description="Liên kết đặt lại mật khẩu có hạn 30 phút" footer={footer}>
+      <AuthCard homeLink title="Kiểm tra email" description="Liên kết đặt lại mật khẩu có hạn 30 phút" footer={footer}>
         <p className="text-sm text-ink-muted">
           Nếu <strong className="text-ink">{getValues('email')}</strong> có tài khoản SmartTeach, một email chứa liên
           kết đặt lại mật khẩu vừa được gửi tới. Hãy xem cả thư mục Spam.
@@ -44,7 +44,7 @@ export function ForgotPasswordPage() {
     : undefined
 
   return (
-    <AuthCard title="Quên mật khẩu" description="Nhập email bạn đã dùng để đăng ký" footer={footer}>
+    <AuthCard homeLink title="Quên mật khẩu" description="Nhập email bạn đã dùng để đăng ký" footer={footer}>
       <form className="space-y-4" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))}>
         <FormError message={errorMessage} />
         <Field

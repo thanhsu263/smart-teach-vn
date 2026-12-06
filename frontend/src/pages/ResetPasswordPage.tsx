@@ -51,7 +51,7 @@ export function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <AuthCard title="Liên kết không hợp lệ" description="Không tìm thấy mã đặt lại mật khẩu" footer={footer}>
+      <AuthCard homeLink title="Liên kết không hợp lệ" description="Không tìm thấy mã đặt lại mật khẩu" footer={footer}>
         <p className="mb-4 text-sm text-ink-muted">Hãy mở đúng liên kết trong email, hoặc yêu cầu một liên kết mới.</p>
         <Link to="/forgot-password" className={`${button('primary')} w-full`}>
           Gửi lại liên kết
@@ -62,7 +62,7 @@ export function ResetPasswordPage() {
 
   if (mutation.isSuccess) {
     return (
-      <AuthCard title="Đã đổi mật khẩu" description="Mọi phiên đăng nhập cũ đã bị đăng xuất">
+      <AuthCard homeLink title="Đã đổi mật khẩu" description="Mọi phiên đăng nhập cũ đã bị đăng xuất">
         <Link to="/login" className={`${button('primary')} w-full`}>
           Đăng nhập với mật khẩu mới
         </Link>
@@ -83,7 +83,7 @@ export function ResetPasswordPage() {
           : 'Có lỗi xảy ra, vui lòng thử lại'
 
   return (
-    <AuthCard title="Đặt mật khẩu mới" description="Liên kết chỉ dùng được một lần" footer={footer}>
+    <AuthCard homeLink title="Đặt mật khẩu mới" description="Liên kết chỉ dùng được một lần" footer={footer}>
       <form className="space-y-4" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))}>
         <FormError message={errorMessage} />
         {linkInvalid && (

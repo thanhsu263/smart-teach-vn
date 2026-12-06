@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { useAuth } from '../auth/auth-context'
+import { demoAccount } from '../auth/demo'
 import { GoogleSignIn } from '../auth/GoogleSignIn'
 import { AuthCard, Field, FormError, SubmitButton } from '../components/form'
 import { ColdStartHint } from '../components/states'
@@ -17,16 +18,10 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>
 
-// Set on the public demo site only, so visitors can look around without registering.
-const demoAccount =
-  import.meta.env.VITE_DEMO_EMAIL && import.meta.env.VITE_DEMO_PASSWORD
-    ? { email: import.meta.env.VITE_DEMO_EMAIL, password: import.meta.env.VITE_DEMO_PASSWORD }
-    : null
-
 export function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/dashboard'
   const { register, handleSubmit, formState } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
   const mutation = useMutation({
@@ -42,7 +37,7 @@ export function LoginPage() {
     : undefined
 
   return (
-    <AuthCard
+    <AuthCard homeLink
       title="Đăng nhập"
       description="Dành cho giáo viên"
       footer={
@@ -101,7 +96,7 @@ export function LoginPage() {
             type="button"
             className={`${button('secondary')} w-full`}
             disabled={mutation.isPending}
-            onClick={() => mutation.mutate(demoAccount)}
+            onClick={() => mutation.mutate(demoAccount!)}
           >
             Dùng tài khoản demo
           </button>

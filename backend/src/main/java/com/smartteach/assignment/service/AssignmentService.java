@@ -59,6 +59,11 @@ public class AssignmentService {
         return PageResponse.from(assignmentRepository.findSummaries(ownerId, classId, page));
     }
 
+    /** Published assignments students can answer right now. */
+    public long countOpen(Long ownerId) {
+        return assignmentRepository.countOpen(ownerId, clock.instant());
+    }
+
     public AssignmentResponse get(Long ownerId, Long assignmentId) {
         return toResponse(findOwned(ownerId, assignmentId));
     }

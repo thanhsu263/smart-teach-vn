@@ -39,6 +39,11 @@ public class AnalyticsService {
     private final StudentService studentService;
     private final QuizSnapshots snapshots;
 
+    /** Attempts waiting for the teacher to grade an essay, over all of their assignments. */
+    public long countPendingReview(Long ownerId) {
+        return attemptRepository.countPendingReview(ownerId);
+    }
+
     public AnalyticsResponse analytics(Long ownerId, Long assignmentId) {
         return analytics(assignmentService.findOwned(ownerId, assignmentId));
     }

@@ -12,7 +12,7 @@ import { ToolsCard, UserToolsCard } from './ToolsAdmin'
 export function AdminPage() {
   const { user } = useAuth()
   // The backend checks the role too; this only keeps teachers off a page full of 403s.
-  if (user?.role !== 'ADMIN') return <Navigate to="/" replace />
+  if (user?.role !== 'ADMIN') return <Navigate to="/classes" replace />
   return (
     <div className="space-y-6">
       <PageHeader title="Quản trị" description="Cài đặt chung của server, gói Pro của người dùng và các tiện ích lớp học." />

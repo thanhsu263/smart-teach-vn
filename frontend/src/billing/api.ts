@@ -49,6 +49,16 @@ export const planNames: Record<PlanId, string> = {
   pro_year: 'Pro 1 năm',
 }
 
+// Shown on the pricing page and on the landing page.
+export const freeFeatures = ['Lớp học, quiz, bài tập, live quiz', 'Tiện ích lớp học, lưu trên máy này']
+
+export const proFeatures = [
+  'Mọi thứ của gói miễn phí',
+  'Lưu danh sách và cài đặt tiện ích vào tài khoản, mở trên máy nào cũng được',
+  'Lấy danh sách học sinh từ lớp vào vòng quay, chia nhóm, sơ đồ chỗ ngồi',
+  'Dùng các tiện ích gói Pro',
+]
+
 export const statusLabels: Record<OrderStatus, string> = {
   pending: 'Chờ thanh toán',
   paid: 'Đã thanh toán',

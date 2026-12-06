@@ -35,7 +35,7 @@ export function RegisterPage() {
 
   const mutation = useMutation({
     mutationFn: ({ fullName, email, password }: FormValues) => signUp({ fullName, email, password }),
-    onSuccess: () => navigate('/', { replace: true }),
+    onSuccess: () => navigate('/dashboard', { replace: true }),
   })
 
   const status = problemOf(mutation.error)?.status
@@ -50,8 +50,8 @@ export function RegisterPage() {
         : 'Có lỗi xảy ra, vui lòng thử lại'
 
   return (
-    <AuthCard title="Tạo tài khoản giáo viên" description="Miễn phí, dùng ngay sau khi đăng ký">
-      <GoogleSignIn text="signup_with" onSignedIn={() => navigate('/', { replace: true })} />
+    <AuthCard homeLink title="Tạo tài khoản giáo viên" description="Miễn phí, dùng ngay sau khi đăng ký">
+      <GoogleSignIn text="signup_with" onSignedIn={() => navigate('/dashboard', { replace: true })} />
       <form className="space-y-4" noValidate onSubmit={handleSubmit((values) => mutation.mutate(values))}>
         <FormError message={errorMessage} />
         <Field

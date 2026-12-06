@@ -1,27 +1,47 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/auth-context'
 import { HelpChat } from '../rag/HelpChat'
 import { Logo } from './form'
 import { Icon, type IconName } from './Icon'
 import { button } from './ui'
+import { UserMenu } from './UserMenu'
 
-const links: { to: string; label: string; icon: IconName; adminOnly?: boolean }[] = [
-  { to: '/classes', label: 'Lớp học', icon: 'classes' },
-  { to: '/quizzes', label: 'Quiz', icon: 'quiz' },
-  { to: '/assignments', label: 'Bài tập', icon: 'assignment' },
-  { to: '/tools', label: 'Tiện ích', icon: 'tools' },
-  { to: '/documents', label: 'Tài liệu', icon: 'book' },
-  { to: '/pricing', label: 'Gói Pro', icon: 'star' },
-  { to: '/admin', label: 'Quản trị', icon: 'admin', adminOnly: true },
+type NavLinkItem = { to: string; label: string; icon: IconName; adminOnly?: boolean }
+
+const groups: { heading: string; links: NavLinkItem[] }[] = [
+  {
+    heading: 'Dạy học',
+    links: [
+      { to: '/dashboard', label: 'Tổng quan', icon: 'dashboard' },
+      { to: '/classes', label: 'Lớp học', icon: 'classes' },
+      { to: '/quizzes', label: 'Quiz', icon: 'quiz' },
+      { to: '/assignments', label: 'Bài tập', icon: 'assignment' },
+    ],
+  },
+  {
+    heading: 'Công cụ',
+    links: [
+      { to: '/tools', label: 'Công cụ lớp học', icon: 'tools' },
+      { to: '/documents', label: 'Tài liệu', icon: 'book' },
+    ],
+  },
+  {
+    heading: 'Tài khoản',
+    links: [
+      { to: '/pricing', label: 'Gói Pro', icon: 'star' },
+      { to: '/admin', label: 'Admin', icon: 'admin', adminOnly: true },
+    ],
+  },
 ]
 
 /**
  * Teacher app shell from Figma: sidebar of 248px from 960px wide, 208px from 720px, and below that a
- * drawer opened from the top bar. Admin accounts get a navy sidebar, so it is clear which account is in use.
+ * drawer opened from the top bar. The sidebar groups the pages and, for free accounts, ends with a small
+ * Pro card. Admin accounts get a navy sidebar, so it is clear which account is in use.
  */
 export function AppLayout() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const admin = user?.role === 'ADMIN'
   const drawerRef = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
@@ -29,7 +49,7 @@ export function AppLayout() {
   // Picking a page in the drawer navigates; close the drawer when that happens.
   useEffect(() => drawerRef.current?.close(), [pathname])
 
-  const nav = <Nav admin={admin} />
+  const nav = <Nav admin={admin} pro={user?.pro ?? false} />
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[13rem_1fr] lg:grid-cols-[15.5rem_1fr]">
@@ -55,9 +75,9 @@ export function AppLayout() {
         aria-label="Menu"
         // A click on the backdrop lands on the <dialog> element itself.
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className={`m-0 h-full max-h-none w-76 max-w-[85vw] shadow-raised md:hidden ${admin ? 'bg-ink' : 'bg-surface'}`}
+        className={`m-0 h-full max-h-none w-76 max-w-[85vw] shadow-raised open:flex open:flex-col md:hidden ${admin ? 'bg-ink' : 'bg-surface'}`}
       >
-        <div className="flex h-16 items-center justify-between px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between px-4">
           <Logo inverse={admin} />
           <button
             type="button"
@@ -84,34 +104,8 @@ export function AppLayout() {
             <Icon name="menu" />
           </button>
           <Logo className="md:hidden" />
-          <div className="ml-auto flex items-center gap-3">
-            <Link
-              to="/account"
-              title="Tài khoản"
-              className="flex items-center gap-3 rounded-sm p-1 hover:bg-primary-tint"
-            >
-              <span className="hidden text-right text-sm leading-tight sm:block">
-                <span className="block font-semibold text-ink">{user?.fullName}</span>
-                <span className="text-ink-muted">{admin ? 'Quản trị viên' : user?.pro ? 'Giáo viên · Pro' : 'Giáo viên'}</span>
-              </span>
-              <span
-                aria-hidden="true"
-                className="grid size-10 place-items-center rounded-full bg-primary-tint font-semibold text-primary-deep"
-              >
-                {initials(user?.fullName)}
-              </span>
-              <span className="sr-only sm:hidden">Tài khoản</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => void logout()}
-              aria-label="Đăng xuất"
-              title="Đăng xuất"
-              className={button('ghost', 'sm')}
-            >
-              <Icon name="logout" />
-              <span className="hidden lg:inline">Đăng xuất</span>
-            </button>
+          <div className="ml-auto">
+            <UserMenu />
           </div>
         </header>
         <main id="main" tabIndex={-1} className="mx-auto max-w-[75rem] px-4 pt-6 pb-24 outline-none md:px-8 md:pt-8">
@@ -124,9 +118,11 @@ export function AppLayout() {
   )
 }
 
-function Nav({ admin }: { admin: boolean }) {
+function Nav({ admin, pro }: { admin: boolean; pro: boolean }) {
+  // The sidebar and the drawer both render a Nav, so heading ids must be unique per copy.
+  const id = useId()
   const item = ({ isActive }: { isActive: boolean }) => {
-    const base = 'flex h-11 items-center gap-3 rounded-sm px-3 font-semibold transition-colors'
+    const base = 'flex h-11 items-center gap-3 rounded-sm px-3 font-semibold transition-colors duration-150'
     if (admin) {
       return `${base} focus-visible:outline-accent ${
         isActive ? 'bg-primary text-white' : 'text-on-primary-muted hover:bg-white/10 hover:text-white'
@@ -136,25 +132,52 @@ function Nav({ admin }: { admin: boolean }) {
   }
 
   return (
-    <nav aria-label="Chính" className="flex flex-col gap-1 px-3 py-2">
-      {links
-        .filter((link) => admin || !link.adminOnly)
-        .map((link) => (
-          <NavLink key={link.to} to={link.to} className={item}>
-            <Icon name={link.icon} />
-            {link.label}
-          </NavLink>
-        ))}
-    </nav>
+    // Scrolls on its own when the window is short, so the Pro card stays reachable.
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-4">
+      <nav aria-label="Chính" className="space-y-5 py-2">
+        {groups.map((group, i) => {
+          const links = group.links.filter((link) => admin || !link.adminOnly)
+          return (
+            <div key={group.heading} role="group" aria-labelledby={`${id}-${i}`}>
+              <p
+                id={`${id}-${i}`}
+                className={`mb-1 px-3 text-xs font-semibold tracking-wide uppercase ${
+                  admin ? 'text-on-primary-muted/70' : 'text-ink-muted'
+                }`}
+              >
+                {group.heading}
+              </p>
+              <ul className="space-y-1">
+                {links.map((link) => (
+                  <li key={link.to}>
+                    <NavLink to={link.to} className={item}>
+                      <Icon name={link.icon} />
+                      {link.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+      </nav>
+      {!pro && <ProCard />}
+    </div>
   )
 }
 
-/** "Nguyễn Minh Anh" -> "MA": the last two words, as Vietnamese names put the given name last. */
-function initials(name = '') {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(-2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('')
+/** Free accounts only (admins are always Pro). The copy says what Pro is, like the pricing page. */
+function ProCard() {
+  return (
+    <div className="mt-auto rounded-md bg-primary-tint p-4">
+      <span className="grid size-9 place-items-center rounded-full bg-accent text-brand">
+        <Icon name="star" className="size-5" />
+      </span>
+      <p className="mt-3 font-semibold text-ink">Nâng cấp Pro</p>
+      <p className="mt-0.5 text-sm text-ink-muted">Mang tiện ích lớp học theo tài khoản của bạn.</p>
+      <Link to="/pricing" className={`${button('primary', 'sm')} mt-3 w-full`}>
+        Xem gói Pro
+      </Link>
+    </div>
+  )
 }
