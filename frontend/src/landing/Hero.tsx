@@ -1,125 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { button } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { DemoButton } from './DemoButton'
 import { HeroQuizDeck, type HeroCard } from './HeroQuizDeck'
 
-type SceneState = 'poster' | 'running' | 'paused'
-type Classroom = Awaited<ReturnType<typeof import('./hero-classroom-scene').mountClassroom>>
-
-// When the 3D classroom may load at all. Otherwise the CSS background stays (poster or gradient),
-// and three.js is never downloaded.
-function canShowClassroom() {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-  return (
-    matchMedia('(min-width: 60rem)').matches &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    !connection?.saveData &&
-    'WebGL2RenderingContext' in window
-  )
-}
-
-export function HeroClassroom() {
-  const heroRef = useRef<HTMLElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+export function Hero() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
-  const [scene, setScene] = useState<SceneState>('poster')
   const [card, setCard] = useState<HeroCard | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
   const [checked, setChecked] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const dialogOpenRef = useRef(false)
-  const syncRef = useRef<() => void>(() => {})
-
-  // Loads three.js and the models only after first paint, once the hero is at least a quarter in view.
-  // The scene pauses off screen, in a hidden tab and while the dialog is open, and is disposed on leaving /.
-  useEffect(() => {
-    const hero = heroRef.current
-    const canvas = canvasRef.current
-    if (!hero || !canvas) return
-    const abort = new AbortController()
-    const wide = matchMedia('(min-width: 60rem)')
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    let classroom: Classroom | undefined
-    let inView = false
-    let started = false
-
-    function sync() {
-      if (!classroom) return
-      const active = inView && !document.hidden && !dialogOpenRef.current && wide.matches && !reduced.matches
-      classroom.setRunning(active, reduced.matches)
-      setScene(active ? 'running' : 'paused')
-    }
-    syncRef.current = sync
-
-    async function start() {
-      started = true
-      if (!canShowClassroom()) return
-      // The classroom model is not in git (licence pending); without it, keep the CSS background.
-      const head = await fetch('/hero/models/classroom.glb', { method: 'HEAD', signal: abort.signal }).catch(() => null)
-      if (!head?.ok || !head.headers.get('content-type')?.match(/gltf|octet/)) return
-      try {
-        const { mountClassroom } = await import('./hero-classroom-scene')
-        classroom = await mountClassroom({
-          canvas: canvas!,
-          hero: hero!,
-          signal: abort.signal,
-          onFailure: () => setScene('poster'),
-        })
-        if (abort.signal.aborted) {
-          classroom.dispose()
-          classroom = undefined
-          return
-        }
-        sync()
-      } catch {
-        setScene('poster')
-      }
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting
-        if (inView && !started) {
-          // After the browser has painted the HTML hero, so the title stays the LCP element.
-          if ('requestIdleCallback' in window) requestIdleCallback(() => void start(), { timeout: 1500 })
-          else setTimeout(() => void start(), 200)
-        }
-        sync()
-      },
-      { threshold: 0.25 },
-    )
-    observer.observe(hero)
-    document.addEventListener('visibilitychange', sync)
-    wide.addEventListener('change', sync)
-    reduced.addEventListener('change', sync)
-    return () => {
-      abort.abort()
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', sync)
-      wide.removeEventListener('change', sync)
-      reduced.removeEventListener('change', sync)
-      classroom?.dispose()
-    }
-  }, [])
 
   function openTry(next: HeroCard) {
     triggerRef.current = document.activeElement as HTMLElement | null
     setCard(next)
     setPicked(null)
     setChecked(false)
-    dialogOpenRef.current = true
     setDialogOpen(true)
     dialogRef.current?.showModal()
-    syncRef.current()
   }
 
   function onClose() {
-    dialogOpenRef.current = false
     setDialogOpen(false)
-    syncRef.current()
     triggerRef.current?.focus()
   }
 
@@ -127,16 +31,11 @@ export function HeroClassroom() {
 
   return (
     <section
-      ref={heroRef}
       id="top"
       className="lp-hero relative isolate overflow-hidden pt-24 pb-28 md:pt-28 lg:min-h-[44rem] lg:pb-36"
-      data-scene={scene}
       aria-labelledby="hero-title"
     >
       <div className="lp-scenery -z-20" aria-hidden="true" />
-      <canvas ref={canvasRef} className="lp-canvas -z-20" aria-hidden="true" />
-      <div className="lp-canvas-wash -z-10" aria-hidden="true" />
-      <div className="lp-copy-wash -z-10" aria-hidden="true" />
 
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 md:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-6">
         <div className="lp-parallax max-w-xl">
@@ -145,7 +44,7 @@ export function HeroClassroom() {
             Dành cho giáo viên THPT Việt Nam
           </p>
           <h1 id="hero-title" tabIndex={-1} className="mt-5 outline-none text-4xl leading-tight font-extrabold text-brand md:text-5xl lg:text-6xl">
-            Bật hứng <span data-hero-eraser-anchor>khởi.</span>
+            Bật hứng khởi.
             <br />
             Mở <mark className="lp-underline">tri thức.</mark>
           </h1>

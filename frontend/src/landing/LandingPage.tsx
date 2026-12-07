@@ -3,7 +3,7 @@ import { Navigate } from 'react-router'
 import { useAuth } from '../auth/auth-context'
 import { AudiencesSection, LiveQuizSection } from './ClassSections'
 import { FaqSection, FinalCta, LandingFooter, MobileCtaBar, ScrollTopButton } from './ClosingSections'
-import { HeroClassroom } from './HeroClassroom'
+import { Hero } from './Hero'
 import { LandingHeader } from './LandingHeader'
 import { PricingSection } from './PricingSection'
 import {
@@ -13,14 +13,12 @@ import {
   TeacherSpaceSection,
   WhySection,
 } from './ProductSections'
-import { useSmoothScroll } from './useSmoothScroll'
 import './landing.css'
 
 // Public home page. It renders straight away for everyone; once the session refresh finds a signed-in
 // teacher, it sends them on to their dashboard.
 export function LandingPage() {
   const { user } = useAuth()
-  useSmoothScroll()
 
   useEffect(() => {
     const previous = document.title
@@ -42,7 +40,7 @@ export function LandingPage() {
       </a>
       <LandingHeader />
       <main id="main" tabIndex={-1} className="outline-none">
-        <HeroClassroom />
+        <Hero />
         <StatsBand />
         <FeaturesSection />
         <TeacherSpaceSection />
