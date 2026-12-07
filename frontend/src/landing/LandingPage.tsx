@@ -4,6 +4,7 @@ import { useAuth } from '../auth/auth-context'
 import { AudiencesSection, LiveQuizSection } from './ClassSections'
 import { FaqSection, FinalCta, LandingFooter, MobileCtaBar, ScrollTopButton } from './ClosingSections'
 import { Hero } from './Hero'
+import { DawnZone, DuskZone } from './Journey'
 import { LandingHeader } from './LandingHeader'
 import { PricingSection } from './PricingSection'
 import {
@@ -39,14 +40,16 @@ export function LandingPage() {
         Bỏ qua tới nội dung chính
       </a>
       <LandingHeader />
-      <main id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} className="relative isolate overflow-x-clip outline-none">
         <Hero />
         <StatsBand />
         <FeaturesSection />
         <TeacherSpaceSection />
         <WhySection />
         <HowItWorksSection />
+        <DuskZone />
         <LiveQuizSection />
+        <DawnZone />
         <AudiencesSection />
         <PricingSection />
         <FaqSection />

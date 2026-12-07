@@ -169,6 +169,66 @@
   }
 }
 
+/* ---------- Journey: sky and clouds behind the whole page (Journey.tsx) ---------- */
+
+/* Each section paints its own slice of one long sky gradient. */
+.lp-sky-slice {
+  background-image: linear-gradient(var(--sky-top), var(--sky-bottom));
+}
+
+.lp-dusk-sky {
+  background-image: linear-gradient(#d6e2fc, #6f8ddd 62%, #102b68);
+}
+
+.lp-dawn-sky {
+  background-image: linear-gradient(#102b68, #3f5fb8 41%, #dce6fb 96%);
+}
+
+/* A band of cloud or mountain drawn 1440 wide and --h tall in Figma. It keeps that height down to
+   768px wide, then stays 768 wide and is cropped on both sides; above 1440 it only gets wider. */
+.lp-wide {
+  --band-h: clamp(calc(var(--h) * 0.5333px), calc(var(--h) * 100vw / 1440), calc(var(--h) * 1px));
+  position: absolute;
+  left: 50%;
+  width: max(100%, 48rem);
+  height: var(--band-h);
+  max-width: none;
+  translate: -50% 0;
+}
+
+/* Cloud sea: its top edge is 117 (Figma) above the bottom of the hero; the stats band is 4rem up. */
+.lp-sea {
+  --h: 277;
+  top: calc(4rem - var(--band-h) * 117 / 277);
+}
+
+@media (width >= 48rem) {
+  .lp-sea {
+    top: calc(5rem - var(--band-h) * 117 / 277);
+  }
+}
+
+.lp-dusk {
+  --h: 218.5;
+  bottom: calc(var(--band-h) * -37 / 218.5);
+}
+
+.lp-dawn {
+  --h: 236.5;
+  top: calc(var(--band-h) * -96 / 236.5);
+}
+
+.lp-mountains {
+  --h: 275;
+}
+
+/* Content wrappers skip rendering while far off screen. On the wrapper, not the section, so the
+   section's clouds are not clipped by the paint containment. */
+.lp-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
 /* ---------- Scroll-driven motion (CSS only; off for reduced motion and in old browsers) ---------- */
 
 @supports (animation-timeline: scroll()) {
@@ -203,6 +263,50 @@
       animation-timeline: view();
       animation-range: entry 0% entry 35%;
     }
+
+    /* Journey layers drift down (far, mid) or up (bands) while their section crosses the screen. */
+    .lp-far,
+    .lp-mid,
+    .lp-band {
+      animation: lp-drift linear both;
+      animation-timeline: view();
+    }
+
+    .lp-far {
+      --lp-drift: 80px;
+    }
+
+    .lp-mid {
+      --lp-drift: 40px;
+    }
+
+    .lp-band {
+      --lp-drift: -24px;
+    }
+
+    /* The four mountain ranges start 60/40/20/0 px low and settle as the footer comes in. */
+    .lp-mountains {
+      view-timeline-name: --lp-mtn;
+    }
+
+    .lp-range {
+      --lp-step: 20px;
+      animation: lp-rise linear both;
+      animation-timeline: --lp-mtn;
+      animation-range: entry 0% entry 100%;
+    }
+
+    @media (width < 48rem) {
+      .lp-far {
+        --lp-drift: 40px;
+      }
+      .lp-band {
+        --lp-drift: -12px;
+      }
+      .lp-range {
+        --lp-step: 10px;
+      }
+    }
   }
 }
 
@@ -233,6 +337,18 @@
   from {
     opacity: 0;
     transform: translateY(24px);
+  }
+}
+
+@keyframes lp-drift {
+  to {
+    transform: translateY(var(--lp-drift));
+  }
+}
+
+@keyframes lp-rise {
+  from {
+    transform: translateY(calc(var(--lp-rise) * var(--lp-step)));
   }
 }
 

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { button } from '../components/ui'
 import { DemoButton } from './DemoButton'
+import { Mountains, SectionScene } from './Journey'
 import { navItems } from './landing-nav'
 import { SectionHeading } from './ProductSections'
 
@@ -52,8 +53,9 @@ export function FaqSection() {
   }, [])
 
   return (
-    <section id="faq" className="scroll-mt-20 bg-surface py-20 md:py-28" aria-labelledby="faq-title">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+    <section id="faq" className="relative scroll-mt-20 py-20 md:py-28" aria-labelledby="faq-title">
+      <SectionScene name="faq" />
+      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
         <SectionHeading eyebrow="Hỏi đáp" title={<span id="faq-title">Thầy cô hay hỏi</span>} center />
         <div className="mt-12 grid items-start gap-4 md:grid-cols-2">
           {faqs.map((faq) => (
@@ -77,7 +79,9 @@ export function FaqSection() {
 
 export function FinalCta() {
   return (
-    <section id="start" className="px-4 py-20 md:px-6 md:py-28" aria-labelledby="start-title">
+    <section id="start" className="relative px-4 pt-20 pb-32 md:px-6 md:pt-28 md:pb-56" aria-labelledby="start-title">
+      <SectionScene name="cta" />
+      <Mountains />
       <div className="lp-reveal mx-auto max-w-6xl rounded-lg bg-primary px-6 py-14 text-center md:px-12 md:py-16">
         <h2 id="start-title" className="mx-auto max-w-2xl text-3xl leading-tight font-extrabold text-white md:text-4xl">
           Thử ngay với một lớp demo có sẵn.

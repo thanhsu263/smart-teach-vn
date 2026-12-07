@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Icon, type IconName } from '../components/Icon'
+import { CloudSea, SectionScene } from './Journey'
 
 // Facts here match the app: 5 question kinds, up to 100 students a class, grading on submit.
 const stats = [
@@ -29,18 +30,21 @@ export function SectionHeading({ eyebrow, title, lead, center = false, invert = 
 
 export function StatsBand() {
   return (
-    <div className="relative z-10 mx-auto -mt-16 max-w-6xl px-4 md:-mt-20 md:px-6">
-      <dl className="grid grid-cols-2 gap-y-6 rounded-lg bg-primary px-4 py-7 text-white shadow-float md:grid-cols-4 md:px-8 md:py-9">
-        {stats.map((stat) => (
-          <div key={stat.label} className="px-2 text-center md:border-l md:border-white/20 md:first:border-l-0">
-            <dt className="sr-only">{stat.label}</dt>
-            <dd>
-              <span className="block text-3xl font-extrabold md:text-4xl">{stat.value}</span>
-              <span className="mt-1 block text-sm text-on-primary-muted">{stat.label}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <div className="relative z-10 -mt-16 md:-mt-20">
+      <CloudSea />
+      <div className="mx-auto max-w-6xl px-4 md:px-6">
+        <dl className="grid grid-cols-2 gap-y-6 rounded-lg bg-primary px-4 py-7 text-white shadow-float md:grid-cols-4 md:px-8 md:py-9">
+          {stats.map((stat) => (
+            <div key={stat.label} className="px-2 text-center md:border-l md:border-white/20 md:first:border-l-0">
+              <dt className="sr-only">{stat.label}</dt>
+              <dd>
+                <span className="block text-3xl font-extrabold md:text-4xl">{stat.value}</span>
+                <span className="mt-1 block text-sm text-on-primary-muted">{stat.label}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   )
 }
@@ -146,8 +150,9 @@ const features: { icon: IconName; title: string; text: string; mock: ReactNode }
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="scroll-mt-20 py-20 md:py-28" aria-labelledby="features-title">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+    <section id="features" className="relative scroll-mt-20 py-20 md:py-28" aria-labelledby="features-title">
+      <SectionScene name="features" />
+      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
         <SectionHeading
           eyebrow="Tính năng"
           title={<span id="features-title">Mọi điều lớp học cần. Trong một nơi.</span>}
@@ -187,8 +192,9 @@ const teacherPoints = [
 
 export function TeacherSpaceSection() {
   return (
-    <section className="bg-surface py-20 md:py-28" aria-labelledby="teacher-title">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 md:px-6 lg:grid-cols-[1.25fr_1fr]">
+    <section className="relative py-20 md:py-28" aria-labelledby="teacher-title">
+      <SectionScene name="teacher" />
+      <div className="lp-cv mx-auto grid max-w-6xl items-center gap-12 px-4 md:px-6 lg:grid-cols-[1.25fr_1fr]">
         <figure className="lp-reveal overflow-hidden rounded-lg border border-border bg-page shadow-float">
           <img
             src="/landing/assignment-analytics.webp"
@@ -265,8 +271,9 @@ const reasons: { icon: IconName; title: string; text: string; tone: string }[] =
 
 export function WhySection() {
   return (
-    <section className="py-20 md:py-28" aria-labelledby="why-title">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+    <section className="relative py-20 md:py-28" aria-labelledby="why-title">
+      <SectionScene name="why" />
+      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
         <SectionHeading eyebrow="Vì sao chọn SmartTeach" title={<span id="why-title">Gọn cho thầy cô, an toàn cho học sinh.</span>} center />
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {reasons.map((reason) => (
@@ -294,8 +301,9 @@ const steps = [
 
 export function HowItWorksSection() {
   return (
-    <section id="how" className="scroll-mt-20 bg-surface py-20 md:py-28" aria-labelledby="how-title">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+    <section id="how" className="relative scroll-mt-20 py-20 md:py-28" aria-labelledby="how-title">
+      <SectionScene name="how" />
+      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
         <SectionHeading eyebrow="Cách dùng" title={<span id="how-title">Ba bước, một tiết học.</span>} center />
         <ol className="lp-steps lp-reveal mt-12 grid gap-8 rounded-lg border border-border bg-surface p-6 shadow-card md:grid-cols-3 md:p-10">
           {steps.map((step, i) => (
