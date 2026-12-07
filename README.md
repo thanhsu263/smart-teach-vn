@@ -48,7 +48,7 @@ data is recreated on every backend start, so feel free to change anything.
 | Student assignment | 96 | 100 | 100 |
 
 The UI redesign added 5.9 KB of gzipped JavaScript to the teacher app; the landing page is a
-separate 10.5 KB chunk. Before/after numbers are in [docs/features.md](docs/features.md#ui).
+separate 11.6 KB chunk. Before/after numbers are in [docs/features.md](docs/features.md#ui).
 
 ## Features
 

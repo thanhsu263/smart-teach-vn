@@ -4,18 +4,47 @@
 
 /* ---------- Hero ---------- */
 
-.lp-hero {
-  view-timeline-name: --lp-hero;
+/* Layer 1 (sky): gradient from Figma hero-layer-1-sky; clouds are hero-sky.svg in the stage. */
+.lp-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#c4d6ff, #e2ebff 50%, #f0f5ff);
 }
 
-/* Plain gradient for now; the five parallax layers replace it. */
-.lp-scenery {
+/* Centre of the sun on the right page edge, level with the bottom of the fixed nav. */
+.lp-sun {
   position: absolute;
-  inset: -40px 0 0;
-  background:
-    radial-gradient(60% 70% at 85% 20%, var(--color-on-primary-muted), transparent 70%),
-    radial-gradient(50% 60% at 10% 90%, var(--color-accent-tint), transparent 70%),
-    linear-gradient(160deg, var(--color-surface), var(--color-page) 55%, var(--color-primary-tint));
+  right: 0;
+  top: calc(4rem - 138px);
+  width: 138px;
+  height: 276px;
+}
+
+@media (width >= 48rem) {
+  .lp-sun {
+    top: calc(4.5rem - 210px);
+    width: 210px;
+    height: 420px;
+  }
+}
+
+/* The 1440×900 part of the Figma canvas, anchored to the bottom of the hero. Below 768px it stays
+   768px wide and is cropped on both sides, so the scene keeps its size on phones. */
+.lp-stage {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 48rem);
+  aspect-ratio: 1440 / 900;
+  translate: -50% 0;
+}
+
+.lp-stage img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
 }
 
 /* Yellow marker under one phrase of the title. */
@@ -142,19 +171,30 @@
 
 /* ---------- Scroll-driven motion (CSS only; off for reduced motion and in old browsers) ---------- */
 
-@supports (animation-timeline: view()) {
+@supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* Background 40px, text and buttons 100px, while the hero scrolls away. */
-    .lp-scenery {
-      animation: lp-parallax-40 linear both;
-      animation-timeline: --lp-hero;
-      animation-range: exit;
+    /* Hero parallax over the first screen of scrolling. A layer with speed v moves (1 − v) × scroll:
+       sky 0.2, far 0.4, mid 0.6, text 0.7, near 0.85, foreground 1 (moves with the page).
+       animation-timeline must come after the animation shorthand, which resets it. */
+    .lp-layer {
+      will-change: transform;
+      animation: lp-hero-layer linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
     }
 
-    .lp-parallax {
-      animation: lp-parallax-100 linear both;
-      animation-timeline: --lp-hero;
-      animation-range: exit;
+    /* Text, buttons and the quiz deck sink behind the pencils and the desk and fade out. */
+    .lp-hero-content {
+      animation: lp-hero-content linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+
+    /* Rays drift away from the sun on top of the sky's own movement. */
+    .lp-sun-rays {
+      animation: lp-sun-rays linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
     }
 
     /* Content is visible by default; only browsers that run the timeline fade it in. */
@@ -166,15 +206,26 @@
   }
 }
 
-@keyframes lp-parallax-40 {
+@keyframes lp-hero-layer {
   to {
-    transform: translateY(40px);
+    transform: translateY(calc((1 - var(--lp-speed)) * 100vh));
   }
 }
 
-@keyframes lp-parallax-100 {
+@keyframes lp-hero-content {
   to {
-    transform: translateY(100px);
+    transform: translateY(30vh);
+    opacity: 0;
+  }
+}
+
+@keyframes lp-sun-rays {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(-24px, 24px);
+    opacity: 0.6;
   }
 }
 

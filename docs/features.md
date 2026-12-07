@@ -701,12 +701,14 @@ Lighthouse (production build, simulated mobile throttling at 375 px, desktop pre
 
 | Page | Performance 375 px | Performance 1280 px | Accessibility | JS loaded (gzip) | CSS (gzip) |
 |---|---|---|---|---|---|
-| Landing `/` (new) | 100 | 99 | 100 | 10.5 KB page chunk | |
+| Landing `/` (new) | 100 | 99 | 100 | 11.6 KB page chunk | |
 | Login | 94 → 95 | 100 → 100 | 100 → 100 | 184.9 → 185.8 KB | 8.2 → 10.7 KB |
 | Classes | 97 → 94 | 100 → 100 | 100 → 100 | 187.4 → 188.5 KB | 8.2 → 10.7 KB |
 | Student assignment | 96 → 96 | 100 → 100 | 100 → 100 | 184.9 → 185.8 KB | 8.2 → 10.7 KB |
 
 All JavaScript of the app outside the landing page grew from 273.9 to 279.8 KB gzip (+5.9 KB).
-The landing page adds its own 10.5 KB chunk, which only visitors of `/` download. It used to
+The landing page adds its own 11.6 KB chunk, which only visitors of `/` download. It used to
 load a 3D scene (three.js, 168 KB) and smooth scrolling (Lenis, 6.2 KB); both were removed so the
-hero can follow the Figma design.
+hero can follow the Figma design. The hero is now four WebP layers, an SVG cloud layer and an
+inline SVG sun, moved by CSS scroll-driven animations: 162 KB of images at 1440 px, 74 KB on
+phones (768 px files).

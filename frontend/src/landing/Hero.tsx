@@ -4,6 +4,7 @@ import { button } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { DemoButton } from './DemoButton'
 import { HeroQuizDeck, type HeroCard } from './HeroQuizDeck'
+import { HeroSceneBack, HeroSceneFront } from './HeroScene'
 
 export function Hero() {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -32,13 +33,13 @@ export function Hero() {
   return (
     <section
       id="top"
-      className="lp-hero relative isolate overflow-hidden pt-24 pb-28 md:pt-28 lg:min-h-[44rem] lg:pb-36"
+      className="relative isolate overflow-hidden pt-24 pb-44 md:pt-28 md:pb-52 lg:flex lg:min-h-[max(56.25rem,62.5vw)] lg:flex-col lg:justify-center lg:pt-20 lg:pb-[19vw]"
       aria-labelledby="hero-title"
     >
-      <div className="lp-scenery -z-20" aria-hidden="true" />
+      <HeroSceneBack />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 md:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-6">
-        <div className="lp-parallax max-w-xl">
+      <div className="lp-hero-content mx-auto grid w-full max-w-6xl items-center gap-10 px-4 md:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-6">
+        <div className="max-w-xl">
           <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-surface/90 px-3 py-1 text-sm font-semibold text-primary-deep shadow-rest">
             <Icon name="star" className="size-4 text-accent-deep" />
             Dành cho giáo viên THPT Việt Nam
@@ -62,14 +63,14 @@ export function Hero() {
             <Icon name="qr" className="mt-0.5 size-4 shrink-0 text-primary" />
             <span>
               Học sinh vào bằng mã, không cần tài khoản.{' '}
-              <Link to="/s" className="font-semibold whitespace-nowrap text-primary underline-offset-2 hover:underline">
+              <Link to="/s" className="font-semibold whitespace-nowrap text-primary-deep underline-offset-2 hover:underline">
                 Nhập mã
               </Link>
             </span>
           </p>
         </div>
 
-        <div className="lp-parallax relative mx-auto w-full max-w-md lg:mr-0">
+        <div className="relative mx-auto w-full max-w-md lg:mr-0">
           <HeroQuizDeck onTry={openTry} />
           <div className="absolute -bottom-6 -left-3 flex items-center gap-3 rounded-md bg-surface px-3 py-2.5 shadow-float md:-left-10">
             <span className="grid size-10 place-items-center rounded-sm bg-success/10 text-success">
@@ -91,6 +92,8 @@ export function Hero() {
           </div>
         </div>
       </div>
+
+      <HeroSceneFront />
 
       <dialog
         ref={dialogRef}
