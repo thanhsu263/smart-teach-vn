@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
+import { SectionScene } from './Journey'
 import { SectionHeading } from './ProductSections'
 
 // A podium drawn in HTML to show what the end of a live quiz looks like; names are sample nicknames.
@@ -11,9 +12,10 @@ const podium = [
 
 export function LiveQuizSection() {
   return (
-    <section className="py-20 md:py-28" aria-labelledby="live-title">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <div className="lp-reveal grid items-center gap-10 overflow-hidden rounded-lg bg-brand px-6 py-12 md:px-12 lg:grid-cols-2">
+    <section className="relative py-20 md:py-28" aria-labelledby="live-title">
+      <SectionScene name="night" />
+      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
+        <div className="lp-reveal grid items-center gap-10 lg:grid-cols-2">
           <div>
             <SectionHeading
               eyebrow="Quiz trực tiếp"
@@ -82,8 +84,9 @@ const audiences = [
 
 export function AudiencesSection() {
   return (
-    <section className="bg-surface py-20 md:py-28" aria-labelledby="audience-title">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+    <section className="relative py-20 md:py-28" aria-labelledby="audience-title">
+      <SectionScene name="audiences" />
+      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
         <SectionHeading eyebrow="Cho cả hai phía" title={<span id="audience-title">Thầy cô nhẹ việc. Học trò chủ động.</span>} center />
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           {audiences.map((group) => (

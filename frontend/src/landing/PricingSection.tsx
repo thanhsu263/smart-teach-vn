@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { billingApi, billingKeys, freeFeatures, planNames, proFeatures, vnd } from '../billing/api'
 import { Icon } from '../components/Icon'
 import { button } from '../components/ui'
+import { SectionScene } from './Journey'
 import { SectionHeading } from './ProductSections'
 
 function Features({ items, invert = false }: { items: string[]; invert?: boolean }) {
@@ -24,8 +25,9 @@ export function PricingSection() {
   const plans = useQuery({ queryKey: billingKeys.plans, queryFn: billingApi.plans, staleTime: 5 * 60_000 })
 
   return (
-    <section id="pricing" className="scroll-mt-20 py-20 md:py-28" aria-labelledby="pricing-title">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
+    <section id="pricing" className="relative scroll-mt-20 py-20 md:py-28" aria-labelledby="pricing-title">
+      <SectionScene name="pricing" />
+      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
         <SectionHeading
           eyebrow="Bảng giá"
           title={<span id="pricing-title">Gói miễn phí đủ để dạy.</span>}

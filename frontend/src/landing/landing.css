@@ -4,57 +4,47 @@
 
 /* ---------- Hero ---------- */
 
-.lp-hero {
-  view-timeline-name: --lp-hero;
-}
-
-/* The 3D classroom's fallback: its render when the file is there, else a plain gradient. A 10% light
-   wash keeps the text readable on both. */
-.lp-scenery {
-  position: absolute;
-  inset: -40px 0 0;
-  background:
-    url('/hero/classroom-poster.webp') center / cover no-repeat,
-    radial-gradient(60% 70% at 85% 20%, var(--color-on-primary-muted), transparent 70%),
-    radial-gradient(50% 60% at 10% 90%, var(--color-accent-tint), transparent 70%),
-    linear-gradient(160deg, var(--color-surface), var(--color-page) 55%, var(--color-primary-tint));
-}
-
-.lp-scenery::after,
-.lp-canvas-wash {
-  content: '';
+/* Layer 1 (sky): gradient from Figma hero-layer-1-sky; clouds are hero-sky.svg in the stage. */
+.lp-sky {
   position: absolute;
   inset: 0;
-  background: rgb(255 255 255 / 0.1);
-  pointer-events: none;
+  background: linear-gradient(#c4d6ff, #e2ebff 50%, #f0f5ff);
 }
 
-/* Behind the text column only, so the busy classroom never sits right under the title. */
-.lp-copy-wash {
+/* Centre of the sun on the right page edge, level with the bottom of the fixed nav. */
+.lp-sun {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(90deg, rgb(240 245 255 / 0.92) 0%, rgb(240 245 255 / 0.78) 38%, transparent 62%);
+  right: 0;
+  top: calc(4rem - 138px);
+  width: 138px;
+  height: 276px;
 }
 
-@media (width < 60rem) {
-  .lp-copy-wash {
-    background: linear-gradient(180deg, rgb(240 245 255 / 0.9) 0%, rgb(240 245 255 / 0.82) 60%, rgb(240 245 255 / 0.6));
+@media (width >= 48rem) {
+  .lp-sun {
+    top: calc(4.5rem - 210px);
+    width: 210px;
+    height: 420px;
   }
 }
 
-.lp-canvas {
+/* The 1440×900 part of the Figma canvas, anchored to the bottom of the hero. Below 768px it stays
+   768px wide and is cropped on both sides, so the scene keeps its size on phones. */
+.lp-stage {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 0.6s ease;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 48rem);
+  aspect-ratio: 1440 / 900;
+  translate: -50% 0;
 }
 
-.lp-hero[data-scene='running'] .lp-canvas,
-.lp-hero[data-scene='paused'] .lp-canvas {
-  opacity: 1;
+.lp-stage img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
 }
 
 /* Yellow marker under one phrase of the title. */
@@ -179,22 +169,92 @@
   }
 }
 
+/* ---------- Journey: sky and clouds behind the whole page (Journey.tsx) ---------- */
+
+/* Each section paints its own slice of one long sky gradient. */
+.lp-sky-slice {
+  background-image: linear-gradient(var(--sky-top), var(--sky-bottom));
+}
+
+.lp-dusk-sky {
+  background-image: linear-gradient(#d6e2fc, #6f8ddd 62%, #102b68);
+}
+
+.lp-dawn-sky {
+  background-image: linear-gradient(#102b68, #3f5fb8 41%, #dce6fb 96%);
+}
+
+/* A band of cloud or mountain drawn 1440 wide and --h tall in Figma. It keeps that height down to
+   768px wide, then stays 768 wide and is cropped on both sides; above 1440 it only gets wider. */
+.lp-wide {
+  --band-h: clamp(calc(var(--h) * 0.5333px), calc(var(--h) * 100vw / 1440), calc(var(--h) * 1px));
+  position: absolute;
+  left: 50%;
+  width: max(100%, 48rem);
+  height: var(--band-h);
+  max-width: none;
+  translate: -50% 0;
+}
+
+/* Cloud sea: its top edge is 117 (Figma) above the bottom of the hero; the stats band is 4rem up. */
+.lp-sea {
+  --h: 277;
+  top: calc(4rem - var(--band-h) * 117 / 277);
+}
+
+@media (width >= 48rem) {
+  .lp-sea {
+    top: calc(5rem - var(--band-h) * 117 / 277);
+  }
+}
+
+.lp-dusk {
+  --h: 218.5;
+  bottom: calc(var(--band-h) * -37 / 218.5);
+}
+
+.lp-dawn {
+  --h: 236.5;
+  top: calc(var(--band-h) * -96 / 236.5);
+}
+
+.lp-mountains {
+  --h: 275;
+}
+
+/* Content wrappers skip rendering while far off screen. On the wrapper, not the section, so the
+   section's clouds are not clipped by the paint containment. */
+.lp-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
 /* ---------- Scroll-driven motion (CSS only; off for reduced motion and in old browsers) ---------- */
 
-@supports (animation-timeline: view()) {
+@supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    /* Background 40px, text and buttons 100px, while the hero scrolls away. */
-    .lp-scenery,
-    .lp-canvas {
-      animation: lp-parallax-40 linear both;
-      animation-timeline: --lp-hero;
-      animation-range: exit;
+    /* Hero parallax over the first screen of scrolling. A layer with speed v moves (1 − v) × scroll:
+       sky 0.2, far 0.4, mid 0.6, text 0.7, near 0.85, foreground 1 (moves with the page).
+       animation-timeline must come after the animation shorthand, which resets it. */
+    .lp-layer {
+      will-change: transform;
+      animation: lp-hero-layer linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
     }
 
-    .lp-parallax {
-      animation: lp-parallax-100 linear both;
-      animation-timeline: --lp-hero;
-      animation-range: exit;
+    /* Text, buttons and the quiz deck sink behind the pencils and the desk and fade out. */
+    .lp-hero-content {
+      animation: lp-hero-content linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+
+    /* Rays drift away from the sun on top of the sky's own movement. */
+    .lp-sun-rays {
+      animation: lp-sun-rays linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
     }
 
     /* Content is visible by default; only browsers that run the timeline fade it in. */
@@ -203,18 +263,73 @@
       animation-timeline: view();
       animation-range: entry 0% entry 35%;
     }
+
+    /* Journey layers drift down (far, mid) or up (bands) while their section crosses the screen. */
+    .lp-far,
+    .lp-mid,
+    .lp-band {
+      animation: lp-drift linear both;
+      animation-timeline: view();
+    }
+
+    .lp-far {
+      --lp-drift: 80px;
+    }
+
+    .lp-mid {
+      --lp-drift: 40px;
+    }
+
+    .lp-band {
+      --lp-drift: -24px;
+    }
+
+    /* The four mountain ranges start 60/40/20/0 px low and settle as the footer comes in. */
+    .lp-mountains {
+      view-timeline-name: --lp-mtn;
+    }
+
+    .lp-range {
+      --lp-step: 20px;
+      animation: lp-rise linear both;
+      animation-timeline: --lp-mtn;
+      animation-range: entry 0% entry 100%;
+    }
+
+    @media (width < 48rem) {
+      .lp-far {
+        --lp-drift: 40px;
+      }
+      .lp-band {
+        --lp-drift: -12px;
+      }
+      .lp-range {
+        --lp-step: 10px;
+      }
+    }
   }
 }
 
-@keyframes lp-parallax-40 {
+@keyframes lp-hero-layer {
   to {
-    transform: translateY(40px);
+    transform: translateY(calc((1 - var(--lp-speed)) * 100vh));
   }
 }
 
-@keyframes lp-parallax-100 {
+@keyframes lp-hero-content {
   to {
-    transform: translateY(100px);
+    transform: translateY(30vh);
+    opacity: 0;
+  }
+}
+
+@keyframes lp-sun-rays {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(-24px, 24px);
+    opacity: 0.6;
   }
 }
 
@@ -222,6 +337,18 @@
   from {
     opacity: 0;
     transform: translateY(24px);
+  }
+}
+
+@keyframes lp-drift {
+  to {
+    transform: translateY(var(--lp-drift));
+  }
+}
+
+@keyframes lp-rise {
+  from {
+    transform: translateY(calc(var(--lp-rise) * var(--lp-step)));
   }
 }
 

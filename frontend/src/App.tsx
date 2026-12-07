@@ -13,7 +13,7 @@ import { ToolsLayout } from './tools/ToolsLayout'
 // render after one download. Pages reached inside the teacher app, and the live quiz with its
 // WebSocket client, load on demand.
 const pages = {
-  // Its own chunk: /s/:code and /play never load landing code (or three.js), and the landing loads neither.
+  // Its own chunk: /s/:code and /play never load landing code, and the landing loads neither.
   landing: () => import('./landing/LandingPage').then((m) => ({ Component: m.LandingPage })),
   dashboard: () => import('./dashboard/DashboardPage').then((m) => ({ Component: m.DashboardPage })),
   classes: () => import('./classes/ClassesPage').then((m) => ({ Component: m.ClassesPage })),

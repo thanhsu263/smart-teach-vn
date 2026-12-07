@@ -47,8 +47,8 @@ data is recreated on every backend start, so feel free to change anything.
 | Classes | 94 | 100 | 100 |
 | Student assignment | 96 | 100 | 100 |
 
-The UI redesign added 5.9 KB of gzipped JavaScript to the teacher app; the 3D landing scene
-loads only on wide screens. Before/after numbers are in [docs/features.md](docs/features.md#ui).
+The UI redesign added 5.9 KB of gzipped JavaScript to the teacher app; the landing page is a
+separate 11.6 KB chunk. Before/after numbers are in [docs/features.md](docs/features.md#ui).
 
 ## Features
 
@@ -183,7 +183,3 @@ no errors. Details in [docs/testing.md](docs/testing.md).
   ([ThemeWagon](https://themewagon.com/)), dashboard shell by Modernize
   ([AdminMart](https://adminmart.com/)). Only layout ideas were used; no code, images, logos or
   text were copied.
-- `frontend/public/hero/models/eraser.glb`: "Eraser" by Poly by Google,
-  [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), used unchanged
-  ([ATTRIBUTION.md](frontend/public/hero/models/ATTRIBUTION.md)). The 3D classroom model is not
-  in the repository while its licence is checked; the hero falls back to a CSS background.
