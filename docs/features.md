@@ -676,7 +676,14 @@ taken from either (see [Credits](../README.md#credits)).
 - **Public landing page at `/`:** hero, real numbers (question types, class size), "why" and
   "how it works" sections and a final call to action, with a sticky header, a sticky button
   bar on phones and a back-to-top button. No WebGL or scroll library: the page uses the
-  browser's own scrolling, and motion is CSS scroll-driven animation.
+  browser's own scrolling, and motion is CSS scroll-driven animation. On screens from 1024 px a
+  paper plane sticker rides a dashed line down the right edge as the page scrolls and lands at the
+  bottom; it follows the scroll through a small spring written in the component, not a library.
+- **Brand:** the SmartTeachVN mark (a white paper plane in a blue tile) is one inline SVG used in
+  the landing header and footer, the teacher shell and the sign-in pages, and is also the favicon.
+- **Paper plane loader:** sign-in, the pricing page, opening a live quiz room and AI question
+  generation show a paper plane that flies in, loops while the request runs and flies out. It
+  appears only if the wait lasts more than 400 ms. With reduced motion the plane stays still.
 - **Teacher shell:** a sidebar grouped into teaching, tools and account, with a "Pro" card at
   the bottom, and a header with the account menu. Below 60rem the sidebar becomes a drawer.
   Every page starts with the same `PageHeader`, and content sits in `DashboardCard` panels
