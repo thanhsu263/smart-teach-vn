@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/auth-context'
 import { DashboardCard } from '../components/DashboardCard'
+import { usePaperPlane } from '../components/paper-plane'
 import { FormError } from '../components/form'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/page'
@@ -25,6 +26,7 @@ export function PricingPage() {
   const { user } = useAuth()
   const plans = useQuery({ queryKey: billingKeys.plans, queryFn: billingApi.plans })
   const orders = useQuery({ queryKey: billingKeys.orders, queryFn: billingApi.orders })
+  usePaperPlane(plans.isPending, 'Đang tải bảng giá…')
 
   return (
     <div className="space-y-6">

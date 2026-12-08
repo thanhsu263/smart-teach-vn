@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useConfirm } from '../components/confirm-context'
 import { FormError } from '../components/form'
+import { usePaperPlane } from '../components/paper-plane'
 import { Icon } from '../components/Icon'
 import { ImportPanel } from '../components/ImportPanel'
 import { PageHeader, Pagination } from '../components/page'
@@ -111,6 +112,7 @@ function QuizRow({ quiz, onCopied }: { quiz: QuizSummary; onCopied: () => void }
     mutationFn: () => hostApi.create(quiz.id),
     onSuccess: (room) => navigate(`/live/${room.pin}`),
   })
+  usePaperPlane(play.isPending, 'Đang mở phòng thi…')
 
   const confirmRemove = async () => {
     const ok = await confirm({

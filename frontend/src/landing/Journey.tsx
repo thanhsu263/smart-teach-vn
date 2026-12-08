@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import sea from './journey/sea.svg?raw'
 
 // Scenery for the whole landing page ("Hành trình bay" in docs/design/SMARTTEACH_UI_REDESIGN.md).
 // Shapes and positions come from the Figma frame journey-overview, which is 1440 px wide. All of it
@@ -85,9 +86,9 @@ const dots =
   '111,435,2,.74 717.5,52,1,.86 218,392.5,2.5,.37 1241,483,2.5,.87 1080,253,1,.75 1240,242,1,.57 1246.5,325.5,1.5,.69 ' +
   '1039.5,209,2,.58 310,197,2.5,.9 900,488.5,2.5,.46 917.5,105.5,1.5,.66 1089,527,1.5,.45 647.5,121.5,2,.64'
 
-// Four-point stars: [cx, cy, half size].
+// Four-point stars: [cx, cy, half size]. The one next to the moon is drawn with it.
+const moonStar = [640, 105, 9]
 const stars = [
-  [640, 105, 9],
   [1380, 205, 7],
   [560, 485, 6],
   [60, 125, 7],
@@ -113,8 +114,9 @@ function NightSky() {
       })}
       <path opacity="0.85" d={stars.map(star).join('')} />
       {/* Crescent moon: a pale disc with a night-coloured disc over it. Phones only see the middle of
-          the sky, where the moon would sit behind the heading, so it is hidden there. */}
+          the sky, where the moon and its star would sit behind the heading, so they are hidden there. */}
       <g className="max-md:hidden">
+        <path opacity="0.85" d={star(moonStar)} />
         <circle cx="700" cy="105" r="26" fill="#f0f5ff" />
         <circle cx="712" cy="97" r="23" fill="#102b68" />
       </g>
@@ -122,15 +124,14 @@ function NightSky() {
   )
 }
 
-/** Cloud sea over the bottom of the hero; the stats band sits on it. First screen, so not lazy. */
+/** Cloud sea over the bottom of the hero; the stats band sits on it. First screen, so not lazy. Inline
+ * rather than an <img> so Chrome does not take this wide band as the LCP element instead of the heading. */
 export function CloudSea() {
   return (
-    <img
-      src="/journey/sea.svg"
-      alt=""
+    <div
       aria-hidden="true"
-      fetchPriority="low"
       className="lp-wide lp-band lp-sea pointer-events-none -z-10"
+      dangerouslySetInnerHTML={{ __html: sea }}
     />
   )
 }

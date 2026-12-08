@@ -4,7 +4,7 @@
 
 /* ---------- Hero ---------- */
 
-/* Layer 1 (sky): gradient from Figma hero-layer-1-sky; clouds are hero-sky.svg in the stage. */
+/* Layer 1 (sky): gradient from Figma hero-layer-1-sky; clouds are hero/sky.svg in the stage. */
 .lp-sky {
   position: absolute;
   inset: 0;
@@ -39,10 +39,16 @@
   translate: -50% 0;
 }
 
-.lp-stage img {
+.lp-art {
   position: absolute;
   top: 0;
   left: 0;
+  width: 100%;
+}
+
+/* Inline SVG keeps its 1440 × h shape from the width and height attributes. */
+.lp-art svg {
+  display: block;
   width: 100%;
   height: auto;
 }
@@ -208,6 +214,12 @@
   }
 }
 
+.lp-sea svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .lp-dusk {
   --h: 218.5;
   bottom: calc(var(--band-h) * -37 / 218.5);
@@ -362,5 +374,95 @@
   .lp-press:hover,
   .lp-lift:hover {
     transform: none;
+  }
+}
+
+/* Paper plane on the scroll rail (ScrollRail.tsx). JS sets the plane's translate and --lp-rail-turn. */
+.lp-rail {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  display: none;
+  width: 96px;
+  height: 100svh;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .lp-rail {
+    display: block;
+  }
+}
+
+.lp-rail-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #2259ed;
+  stroke-opacity: 0.45;
+  stroke-width: 2;
+  stroke-dasharray: 3 14;
+}
+
+.lp-rail-line path {
+  opacity: 0;
+}
+
+.lp-rail-plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.lp-rail-pop {
+  position: absolute;
+  top: -30px;
+  left: -32px;
+  width: 64px;
+  height: 60px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 300ms ease-out,
+    transform 300ms ease-out;
+}
+
+.lp-rail-plane[data-shown='true'] .lp-rail-pop {
+  opacity: 1;
+  transform: none;
+}
+
+.lp-rail-pop svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(var(--lp-rail-turn, 0deg));
+}
+
+.lp-rail-pop path[stroke] {
+  stroke-width: 20.4;
+  stroke-linejoin: round;
+}
+
+/* Navy shadow 18%, offset (3, 6) on screen whichever way the plane points. */
+.lp-rail-pop .lp-rail-shadow {
+  opacity: 0.18;
+  transform: translate(3px, 6px) rotate(var(--lp-rail-turn, 0deg));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-rail-line {
+    display: none;
+  }
+  .lp-rail-pop {
+    transform: none;
+    transition: opacity 300ms ease-out;
   }
 }

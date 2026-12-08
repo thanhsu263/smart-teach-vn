@@ -7,7 +7,7 @@ import { useAuth } from '../auth/auth-context'
 import { demoAccount } from '../auth/demo'
 import { GoogleSignIn } from '../auth/GoogleSignIn'
 import { AuthCard, Field, FormError, SubmitButton } from '../components/form'
-import { ColdStartHint } from '../components/states'
+import { usePaperPlane } from '../components/paper-plane'
 import { button, link } from '../components/ui'
 import { problemOf, tooManyRequestsMessage } from '../lib/api'
 
@@ -28,6 +28,7 @@ export function LoginPage() {
     mutationFn: login,
     onSuccess: () => navigate(from, { replace: true }),
   })
+  usePaperPlane(mutation.isPending, 'Đang đăng nhập…')
 
   const errorMessage = mutation.error
     ? (tooManyRequestsMessage(mutation.error) ??
@@ -84,7 +85,6 @@ export function LoginPage() {
           </Link>
         </p>
         <SubmitButton pending={mutation.isPending}>Đăng nhập</SubmitButton>
-        {mutation.isPending && <ColdStartHint />}
       </form>
 
       {demoAccount && (
