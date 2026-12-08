@@ -716,10 +716,34 @@ Lighthouse (production build, simulated mobile throttling at 375 px, desktop pre
 All JavaScript of the app outside the landing page grew from 273.9 to 279.8 KB gzip (+5.9 KB).
 The landing page adds its own 13.4 KB chunk, which only visitors of `/` download. It used to
 load a 3D scene (three.js, 168 KB) and smooth scrolling (Lenis, 6.2 KB); both were removed so the
-hero can follow the Figma design. The hero is now four WebP layers, an SVG cloud layer and an
-inline SVG sun, moved by CSS scroll-driven animations: 162 KB of images at 1440 px, 74 KB on
-phones (768 px files). Below the hero the page is one sky painted on `<main>`: each section has
+hero can follow the Figma design. The hero is now four scenery layers, a cloud layer and a sun,
+all inline SVG drawn from the Figma vectors and moved by CSS scroll-driven animations. Below the hero the page is one sky painted on `<main>`: each section has
 its own slice of gradient and two cloud layers that drift at different speeds, a cloud sea under
 the stats band, a dusk band into the full-width night of the live quiz section, a dawn band out
 of it, and four mountain ranges that rise into the footer. Those layers are 6.7 KB of SVG files
 plus inline SVG, and the Lighthouse numbers above were measured before them.
+
+**First screen budget (≤ 250 KB):** everything the landing page downloads before the first
+scroll, counted together: HTML, JavaScript and CSS (gzip), fonts and images. Measured on the
+production build in headless Chrome with the API blocked:
+
+| | Before | After |
+|---|---|---|
+| 1440 × 900 | 524.7 KB | 238.5 KB |
+| 375 × 812 | 389.2 KB | 238.5 KB |
+| LCP element | a hero layer image (1440), hero text (375) | the heading (1440), hero text (375) |
+
+What changed:
+
+- **Every page is a lazy route,** login and register included, and so is the teacher shell. The
+  main bundle holds React, the router, the session and the loader; forms (react-hook-form, zod)
+  and the app shell are downloaded only when a page needs them.
+- **Hero layers are inline SVG** instead of WebP in three sizes: about 22 KB gzip inside the
+  landing chunk instead of 160 KB of images at 1440 px, sharp at every width. They are inline,
+  not `<img>`, so Chrome does not pick a layer (or the cloud sea) as the LCP element.
+- **Be Vietnam Pro is self-hosted without hinting** (`src/assets/fonts`, OFL 1.1, licence next to
+  the files): 51 KB for three weights instead of 99 KB, split into Latin and Vietnamese files with
+  `unicode-range` and `font-display: swap`.
+- The screenshot of assignment analytics further down is `loading="lazy"`. At 1440 px Chrome
+  still fetches it early (47.7 KB) because it is within the browser's lazy-load distance; it is
+  not part of the first screen.

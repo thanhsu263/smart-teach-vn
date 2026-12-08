@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import sea from './journey/sea.svg?raw'
 
 // Scenery for the whole landing page ("Hành trình bay" in docs/design/SMARTTEACH_UI_REDESIGN.md).
 // Shapes and positions come from the Figma frame journey-overview, which is 1440 px wide. All of it
@@ -123,15 +124,14 @@ function NightSky() {
   )
 }
 
-/** Cloud sea over the bottom of the hero; the stats band sits on it. First screen, so not lazy. */
+/** Cloud sea over the bottom of the hero; the stats band sits on it. First screen, so not lazy. Inline
+ * rather than an <img> so Chrome does not take this wide band as the LCP element instead of the heading. */
 export function CloudSea() {
   return (
-    <img
-      src="/journey/sea.svg"
-      alt=""
+    <div
       aria-hidden="true"
-      fetchPriority="low"
       className="lp-wide lp-band lp-sea pointer-events-none -z-10"
+      dangerouslySetInnerHTML={{ __html: sea }}
     />
   )
 }

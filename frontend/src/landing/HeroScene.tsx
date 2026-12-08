@@ -1,8 +1,13 @@
 import type { CSSProperties } from 'react'
+import far from './hero/far.svg?raw'
+import fg from './hero/fg.svg?raw'
+import mid from './hero/mid.svg?raw'
+import near from './hero/near.svg?raw'
+import sky from './hero/sky.svg?raw'
 
 // Layers exported from Figma ("Landing parallax", hero-layer-2..5), drawn on a 1440×1100 canvas.
 // Every layer only moves down while the page scrolls, so the canvas below y = 900 never shows:
-// the files are cropped to y 0–900 and the empty band at the top is cut too (`top`).
+// each file's viewBox is cropped to y 0–900 and the empty band at the top is cut too (`top`).
 type Layer = { name: string; top: number; height: number; speed: number }
 
 const BACK: Layer[] = [
@@ -21,23 +26,19 @@ function speed(v: number) {
   return { '--lp-speed': v } as CSSProperties
 }
 
-function LayerImage({ layer }: { layer: Layer }) {
-  const src = (width: number) => `/hero/hero-${layer.name}-${width}.webp`
+// SVG straight from the Figma vectors: about 22 KB gzip for all four layers, sharp at every width and
+// pixel density, where WebP needed three sizes and 160 KB at 1440 px. The markup is inlined into the
+// landing chunk instead of loaded with <img>: Chrome counts a large <img> as the page's LCP element,
+// and the scenery should not be that, the heading should. Our own static files, so inner HTML is safe.
+const ART: Record<string, string> = { sky, far, mid, near, fg }
+
+function LayerArt({ name, top, layerSpeed }: { name: string; top: number; layerSpeed: number }) {
   return (
-    <picture>
-      <source media="(max-width: 767px)" srcSet={src(768)} />
-      <img
-        src={src(1440)}
-        srcSet={`${src(1440)} 1440w, ${src(2880)} 2880w`}
-        sizes="max(100vw, 48rem)"
-        width={1440}
-        height={layer.height}
-        alt=""
-        decoding="async"
-        className="lp-layer"
-        style={{ ...speed(layer.speed), top: `${(layer.top / STAGE_HEIGHT) * 100}%` }}
-      />
-    </picture>
+    <div
+      className="lp-layer lp-art"
+      style={{ ...speed(layerSpeed), top: `${(top / STAGE_HEIGHT) * 100}%` }}
+      dangerouslySetInnerHTML={{ __html: ART[name] }}
+    />
   )
 }
 
@@ -48,9 +49,9 @@ export function HeroSceneBack() {
       <div className="lp-layer lp-sky" style={speed(0.2)} />
       <HeroSun />
       <div className="lp-stage">
-        <img src="/hero/hero-sky.svg" width={1440} height={500} alt="" className="lp-layer" style={speed(0.2)} />
+        <LayerArt name="sky" top={0} layerSpeed={0.2} />
         {BACK.map((layer) => (
-          <LayerImage key={layer.name} layer={layer} />
+          <LayerArt key={layer.name} name={layer.name} top={layer.top} layerSpeed={layer.speed} />
         ))}
       </div>
     </div>
@@ -63,14 +64,14 @@ export function HeroSceneFront() {
     <div className="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
       <div className="lp-stage">
         {FRONT.map((layer) => (
-          <LayerImage key={layer.name} layer={layer} />
+          <LayerArt key={layer.name} name={layer.name} top={layer.top} layerSpeed={layer.speed} />
         ))}
       </div>
     </div>
   )
 }
 
-// Inline so it always sits in the top-right corner, even where the layer images are cropped (375px).
+// Inline so it always sits in the top-right corner, even where the layers are cropped (375px).
 // Only the part left of the page edge is drawn: the circle's centre is on the right edge, under the nav.
 function HeroSun() {
   return (

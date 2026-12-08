@@ -1,20 +1,11 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { GuestOnly, RequireAuth } from './auth/RequireAuth'
-import { AppLayout } from './components/AppLayout'
 import { PaperPlaneLoader } from './components/PaperPlaneLoader'
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
-import { LoginPage } from './pages/LoginPage'
-import { RegisterPage } from './pages/RegisterPage'
-import { ResetPasswordPage } from './pages/ResetPasswordPage'
-import { AttemptPage } from './student/AttemptPage'
-import { StartPage } from './student/StartPage'
-import { ToolsLayout } from './tools/ToolsLayout'
 
-// Pages people open straight from a link (login, a student's code) are in the main bundle, so they
-// render after one download. Pages reached inside the teacher app, and the live quiz with its
-// WebSocket client, load on demand.
+// Every page loads on demand, so the main bundle holds only React, the router, the session and the
+// loader. Forms (react-hook-form, zod) and the app shell are not downloaded on the landing page;
+// login or a student's code link costs one more small request instead.
 const pages = {
-  // Its own chunk: /s/:code and /play never load landing code, and the landing loads neither.
   landing: () => import('./landing/LandingPage').then((m) => ({ Component: m.LandingPage })),
   dashboard: () => import('./dashboard/DashboardPage').then((m) => ({ Component: m.DashboardPage })),
   classes: () => import('./classes/ClassesPage').then((m) => ({ Component: m.ClassesPage })),
@@ -38,6 +29,14 @@ const pages = {
   pricing: () => import('./billing/PricingPage').then((m) => ({ Component: m.PricingPage })),
   checkout: () => import('./billing/CheckoutPage').then((m) => ({ Component: m.CheckoutPage })),
   documents: () => import('./rag/DocumentsPage').then((m) => ({ Component: m.DocumentsPage })),
+  login: () => import('./pages/LoginPage').then((m) => ({ Component: m.LoginPage })),
+  register: () => import('./pages/RegisterPage').then((m) => ({ Component: m.RegisterPage })),
+  forgotPassword: () => import('./pages/ForgotPasswordPage').then((m) => ({ Component: m.ForgotPasswordPage })),
+  resetPassword: () => import('./pages/ResetPasswordPage').then((m) => ({ Component: m.ResetPasswordPage })),
+  start: () => import('./student/StartPage').then((m) => ({ Component: m.StartPage })),
+  attempt: () => import('./student/AttemptPage').then((m) => ({ Component: m.AttemptPage })),
+  appLayout: () => import('./components/AppLayout').then((m) => ({ Component: m.AppLayout })),
+  toolsLayout: () => import('./tools/ToolsLayout').then((m) => ({ Component: m.ToolsLayout })),
 }
 
 const router = createBrowserRouter([
@@ -50,15 +49,15 @@ const router = createBrowserRouter([
       {
         element: <GuestOnly />,
         children: [
-          { path: '/login', element: <LoginPage /> },
-          { path: '/register', element: <RegisterPage /> },
+          { path: '/login', lazy: pages.login },
+          { path: '/register', lazy: pages.register },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
           {
-            element: <AppLayout />,
+            lazy: pages.appLayout,
             children: [
               { path: '/dashboard', lazy: pages.dashboard },
               { path: '/classes', lazy: pages.classes },
@@ -84,17 +83,17 @@ const router = createBrowserRouter([
         ],
       },
       // Opened from the reset mail, so they work whether or not someone is logged in on this browser.
-      { path: '/forgot-password', element: <ForgotPasswordPage /> },
-      { path: '/reset-password', element: <ResetPasswordPage /> },
+      { path: '/forgot-password', lazy: pages.forgotPassword },
+      { path: '/reset-password', lazy: pages.resetPassword },
       // Students: no account, open even when a teacher is logged in on the same browser.
-      { path: '/s', element: <StartPage /> },
-      { path: '/s/:code', element: <StartPage /> },
-      { path: '/attempts/:id', element: <AttemptPage /> },
+      { path: '/s', lazy: pages.start },
+      { path: '/s/:code', lazy: pages.start },
+      { path: '/attempts/:id', lazy: pages.attempt },
       { path: '/play', lazy: pages.play },
       { path: '/play/:pin', lazy: pages.play },
       // Classroom tools: open to everyone, inside the app shell for a signed-in teacher.
       {
-        element: <ToolsLayout />,
+        lazy: pages.toolsLayout,
         children: [
           { path: '/tools', lazy: pages.tools },
           { path: '/tools/:slug', lazy: pages.tool },

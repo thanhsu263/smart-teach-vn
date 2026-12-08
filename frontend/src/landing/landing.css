@@ -4,7 +4,7 @@
 
 /* ---------- Hero ---------- */
 
-/* Layer 1 (sky): gradient from Figma hero-layer-1-sky; clouds are hero-sky.svg in the stage. */
+/* Layer 1 (sky): gradient from Figma hero-layer-1-sky; clouds are hero/sky.svg in the stage. */
 .lp-sky {
   position: absolute;
   inset: 0;
@@ -39,10 +39,16 @@
   translate: -50% 0;
 }
 
-.lp-stage img {
+.lp-art {
   position: absolute;
   top: 0;
   left: 0;
+  width: 100%;
+}
+
+/* Inline SVG keeps its 1440 × h shape from the width and height attributes. */
+.lp-art svg {
+  display: block;
   width: 100%;
   height: auto;
 }
@@ -206,6 +212,12 @@
   .lp-sea {
     top: calc(5rem - var(--band-h) * 117 / 277);
   }
+}
+
+.lp-sea svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .lp-dusk {
