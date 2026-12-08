@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { button } from '../components/ui'
 import { Icon } from '../components/Icon'
+import { BrandMark, Wordmark } from '../components/BrandMark'
 import { navItems, type SectionId } from './landing-nav'
 
 
@@ -87,11 +88,9 @@ export function LandingHeader() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 md:h-[4.5rem] md:px-6">
-        <Link to="/" className="flex items-center gap-2 rounded-sm text-lg font-extrabold text-brand">
-          <span className="grid size-9 place-items-center rounded-sm bg-primary text-white">
-            <Icon name="quiz" className="size-5" />
-          </span>
-          SmartTeach
+        <Link to="/" className="flex items-center gap-2.5 rounded-sm text-xl">
+          <BrandMark />
+          <Wordmark />
         </Link>
 
         <nav aria-label="Trang giới thiệu" className="ml-auto hidden lg:block">

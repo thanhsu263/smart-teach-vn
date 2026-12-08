@@ -1,5 +1,6 @@
 import type { InputHTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router'
+import { BrandMark, Wordmark } from './BrandMark'
 import { button, input, label as labelClass } from './ui'
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -40,11 +41,9 @@ export function Field({ label, error, hint, id, ...props }: FieldProps) {
 
 export function Logo({ inverse = false, className = '' }: { inverse?: boolean; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-bold ${inverse ? 'text-white' : 'text-brand'} ${className}`}>
-      <span aria-hidden="true" className="grid size-8 place-items-center rounded-sm bg-primary text-white">
-        S
-      </span>
-      SmartTeach
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <BrandMark className="size-8" />
+      <Wordmark inverse={inverse} />
     </span>
   )
 }
@@ -71,7 +70,7 @@ export function AuthCard({
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-page bg-[radial-gradient(40rem_24rem_at_12%_0%,color-mix(in_srgb,var(--color-primary)_12%,transparent),transparent),radial-gradient(36rem_22rem_at_90%_100%,color-mix(in_srgb,var(--color-accent)_22%,transparent),transparent)] px-4 py-10">
       {homeLink ? (
-        <Link to="/" aria-label="SmartTeach – trang chủ" className="rounded-sm">
+        <Link to="/" aria-label="SmartTeachVN – trang chủ" className="rounded-sm">
           {logo}
         </Link>
       ) : (

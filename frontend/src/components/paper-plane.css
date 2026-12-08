@@ -1,0 +1,181 @@
+/* Paper plane loader (PaperPlaneLoader.tsx). Only transform and opacity move. The loop has radius
+   44 px; the plane sits at its bottom and .pp-spin turns it counter-clockwise around the centre. */
+
+.pp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-page) 94%, transparent);
+  backdrop-filter: blur(4px);
+  animation: pp-fade-in 150ms ease-out both;
+}
+
+.pp-overlay[data-phase='fade'] {
+  animation: pp-fade-out 200ms ease-in forwards;
+}
+
+.pp-orbit {
+  position: relative;
+  width: 92px;
+  height: 92px;
+}
+
+.pp-text {
+  position: absolute;
+  top: calc(50% + 70px);
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.pp-arc-spin,
+.pp-fly,
+.pp-spin {
+  position: absolute;
+  inset: 0;
+}
+
+.pp-arc {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #2259ed;
+  stroke-opacity: 0.55;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 3 10;
+  opacity: 0;
+  transition: opacity 300ms;
+}
+
+/* Plane mark A at 32 px, centred on the bottom of the loop, nose turned to point right. */
+.pp-plane {
+  position: absolute;
+  left: calc(50% - 16px);
+  top: calc(50% + 44px - 15px);
+  width: 32px;
+  height: 30px;
+  transform: rotate(46deg);
+}
+
+/* Dashed line the plane draws on its way in, ending under the plane. */
+.pp-trail {
+  position: absolute;
+  right: 50%;
+  top: calc(50% + 44px - 2px);
+  width: 100vw;
+  height: 4px;
+  stroke: #2259ed;
+  stroke-opacity: 0.45;
+  stroke-width: 2;
+  stroke-dasharray: 3 14;
+  transition: opacity 300ms;
+}
+
+.pp-overlay[data-phase='enter'] .pp-fly {
+  animation: pp-enter 600ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.pp-overlay[data-phase='loop'] .pp-arc-spin,
+.pp-overlay[data-phase='loop'] .pp-spin {
+  animation: pp-loop 1.2s linear infinite;
+}
+
+.pp-overlay[data-phase='loop'] .pp-arc {
+  opacity: 1;
+}
+
+.pp-overlay:not([data-phase='enter']) .pp-trail {
+  opacity: 0;
+}
+
+.pp-overlay[data-phase='exit'] .pp-fly {
+  animation: pp-exit 500ms cubic-bezier(0.5, 0, 0.9, 0.6) forwards;
+}
+
+.pp-overlay[data-phase='fade'] .pp-fly {
+  opacity: 0;
+}
+
+@keyframes pp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pp-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pp-enter {
+  from {
+    transform: translateX(calc(-50vw - 40px));
+  }
+}
+
+@keyframes pp-loop {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes pp-exit {
+  to {
+    transform: translate(calc(50vw + 40px), -60px);
+  }
+}
+
+/* Reduced motion: the plane rests on the dashed loop, at its top left. Enter and exit become still
+   1 ms animations so their animationend events still move between steps; the loop step ends in
+   PaperPlaneLoader as soon as the wait does. */
+@media (prefers-reduced-motion: reduce) {
+  .pp-arc-spin,
+  .pp-spin {
+    transform: rotate(-225deg);
+  }
+
+  .pp-arc {
+    opacity: 1;
+    transition: none;
+  }
+
+  .pp-trail {
+    display: none;
+  }
+
+  .pp-overlay[data-phase='enter'] .pp-fly {
+    animation-duration: 1ms;
+  }
+
+  .pp-overlay[data-phase='loop'] .pp-arc-spin,
+  .pp-overlay[data-phase='loop'] .pp-spin {
+    animation: none;
+  }
+
+  .pp-overlay[data-phase='exit'] .pp-fly {
+    animation-duration: 1ms;
+  }
+
+  @keyframes pp-enter {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes pp-exit {
+    to {
+      opacity: 1;
+    }
+  }
+}

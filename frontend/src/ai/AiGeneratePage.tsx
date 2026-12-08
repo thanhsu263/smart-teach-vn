@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { DashboardCard } from '../components/DashboardCard'
 import { Field, FormError, SubmitButton } from '../components/form'
 import { Icon } from '../components/Icon'
+import { usePaperPlane } from '../components/paper-plane'
 import { PageHeader } from '../components/page'
 import { EmptyState, ErrorState, Skeleton, Spinner } from '../components/states'
 import { badge, button, card, label, link, muted, panel, textarea } from '../components/ui'
@@ -35,6 +36,9 @@ const schema = z
 type GenerateForm = z.infer<typeof schema>
 
 /** Backend messages a teacher may see on a failed job, in Vietnamese. */
+const AI_WRITING = 'AI đang viết câu hỏi…'
+const AI_HINT = 'Thường mất dưới một phút. Bạn có thể giữ trang này mở.'
+
 const JOB_ERRORS: Record<string, string> = {
   'None of the AI\'s questions passed the checks': 'Không câu nào AI viết đạt yêu cầu. Thử lại với tài liệu rõ ràng hơn.',
   'The AI service did not answer, please try again later': 'Dịch vụ AI chưa phản hồi, vui lòng thử lại sau.',
@@ -98,6 +102,7 @@ function GenerateFormCard({ used, limit }: { used: number; limit: number }) {
       setParams({ job: String(job.id) })
     },
   })
+  usePaperPlane(start.isPending, AI_WRITING, AI_HINT)
 
   const submit = handleSubmit((values) => {
     if (values.source === 'pdf') {
@@ -245,6 +250,8 @@ function JobView({ jobId }: { jobId: number }) {
     refetchInterval: (query) => (streamFailed && !isFinished(query.state.data) ? 2000 : false),
   })
   const finished = isFinished(job.data)
+  const queued = job.data?.status === 'queued'
+  usePaperPlane(job.isSuccess && !finished, queued ? 'Đang xếp hàng…' : AI_WRITING, AI_HINT)
 
   useEffect(() => {
     if (finished || !job.isSuccess) return
@@ -278,11 +285,11 @@ function JobView({ jobId }: { jobId: number }) {
   }
   if (data.status !== 'done') {
     return (
-      <div role="status" className={`${card} flex max-w-3xl items-center gap-4`}>
+      <div className={`${card} flex max-w-3xl items-center gap-4`}>
         <Spinner />
         <div>
-          <p className="font-semibold text-ink">{data.status === 'queued' ? 'Đang xếp hàng…' : 'AI đang viết câu hỏi…'}</p>
-          <p className={muted}>Thường mất dưới một phút. Bạn có thể giữ trang này mở.</p>
+          <p className="font-semibold text-ink">{queued ? 'Đang xếp hàng…' : AI_WRITING}</p>
+          <p className={muted}>{AI_HINT}</p>
         </div>
       </div>
     )

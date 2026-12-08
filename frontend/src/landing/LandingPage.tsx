@@ -7,6 +7,7 @@ import { Hero } from './Hero'
 import { DawnZone, DuskZone } from './Journey'
 import { LandingHeader } from './LandingHeader'
 import { PricingSection } from './PricingSection'
+import { ScrollRail } from './ScrollRail'
 import {
   FeaturesSection,
   HowItWorksSection,
@@ -56,6 +57,7 @@ export function LandingPage() {
         <FinalCta />
       </main>
       <LandingFooter />
+      <ScrollRail />
       <MobileCtaBar />
       <ScrollTopButton />
     </div>

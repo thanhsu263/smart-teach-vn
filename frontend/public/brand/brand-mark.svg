@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" width="160" height="150">
+  <!-- Mark A: the 2.5D paper plane on its own, used by the loader and the scroll rail. -->
+  <defs>
+    <linearGradient id="w" x1="0" y1="64.8" x2="158.4" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#E4ECFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M158.4 0L0 64.8L57.6 88.2Z" fill="#7FA2F7"/>
+  <path d="M158.4 0L57.6 88.2L72 147.6Z" fill="#2259ED"/>
+  <path d="M158.4 0L72 147.6L91.8 104.4Z" fill="#102B68"/>
+  <path d="M158.4 0L91.8 104.4L136.8 122.4Z" fill="url(#w)"/>
+</svg>

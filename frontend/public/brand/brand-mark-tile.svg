@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <!-- Logo C: white paper plane in a rounded blue tile, the yellow dot is the sun. -->
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3B6EF5"/>
+      <stop offset="1" stop-color="#1948CA"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="43.2" fill="url(#t)"/>
+  <circle cx="43.2" cy="46.8" r="16.2" fill="#FFD453"/>
+  <path d="M136.872 41.904L32.328 84.672L70.344 100.116Z" fill="#fff"/>
+  <path d="M136.872 41.904L70.344 100.116L79.848 139.32Z" fill="#C9D8FF"/>
+  <path d="M136.872 41.904L79.848 139.32L92.916 110.808Z" fill="#9CB6F5"/>
+  <path d="M136.872 41.904L92.916 110.808L122.616 122.688Z" fill="#fff"/>
+</svg>

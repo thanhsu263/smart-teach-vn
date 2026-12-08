@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { BrandMark, Wordmark } from '../components/BrandMark'
 import { Icon } from '../components/Icon'
 import { button } from '../components/ui'
 import { DemoButton } from './DemoButton'
@@ -134,11 +135,9 @@ export function LandingFooter() {
     <footer className="bg-brand text-on-primary-muted">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:px-6">
         <div>
-          <p className="flex items-center gap-2 text-lg font-extrabold text-white">
-            <span className="grid size-9 place-items-center rounded-sm bg-primary">
-              <Icon name="quiz" className="size-5" />
-            </span>
-            SmartTeach
+          <p className="flex items-center gap-2.5 text-xl">
+            <BrandMark />
+            <Wordmark inverse />
           </p>
           <p className="mt-3 max-w-xs text-sm">Lớp học, quiz và bài tập cho giáo viên THPT Việt Nam.</p>
         </div>
@@ -168,7 +167,7 @@ export function LandingFooter() {
         ))}
       </div>
       <div className="border-t border-white/10 bg-brand-deep">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-sm md:px-6">© {year} SmartTeach. Dự án mã nguồn mở.</p>
+        <p className="mx-auto max-w-6xl px-4 py-5 text-sm md:px-6">© {year} SmartTeachVN. Dự án mã nguồn mở.</p>
       </div>
     </footer>
   )

@@ -364,3 +364,93 @@
     transform: none;
   }
 }
+
+/* Paper plane on the scroll rail (ScrollRail.tsx). JS sets the plane's translate and --lp-rail-turn. */
+.lp-rail {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  display: none;
+  width: 96px;
+  height: 100svh;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .lp-rail {
+    display: block;
+  }
+}
+
+.lp-rail-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #2259ed;
+  stroke-opacity: 0.45;
+  stroke-width: 2;
+  stroke-dasharray: 3 14;
+}
+
+.lp-rail-line path {
+  opacity: 0;
+}
+
+.lp-rail-plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.lp-rail-pop {
+  position: absolute;
+  top: -30px;
+  left: -32px;
+  width: 64px;
+  height: 60px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 300ms ease-out,
+    transform 300ms ease-out;
+}
+
+.lp-rail-plane[data-shown='true'] .lp-rail-pop {
+  opacity: 1;
+  transform: none;
+}
+
+.lp-rail-pop svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(var(--lp-rail-turn, 0deg));
+}
+
+.lp-rail-pop path[stroke] {
+  stroke-width: 20.4;
+  stroke-linejoin: round;
+}
+
+/* Navy shadow 18%, offset (3, 6) on screen whichever way the plane points. */
+.lp-rail-pop .lp-rail-shadow {
+  opacity: 0.18;
+  transform: translate(3px, 6px) rotate(var(--lp-rail-turn, 0deg));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-rail-line {
+    display: none;
+  }
+  .lp-rail-pop {
+    transform: none;
+    transition: opacity 300ms ease-out;
+  }
+}
