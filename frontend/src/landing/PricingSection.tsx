@@ -2,22 +2,28 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { billingApi, billingKeys, freeFeatures, planNames, proFeatures, vnd } from '../billing/api'
 import { Icon } from '../components/Icon'
-import { button } from '../components/ui'
+import { badge, button } from '../components/ui'
 import { SectionScene } from './Journey'
 import { SectionHeading } from './ProductSections'
 
-function Features({ items, invert = false }: { items: string[]; invert?: boolean }) {
+function Features({ items }: { items: string[] }) {
   return (
     <ul className="space-y-2.5">
       {items.map((item) => (
-        <li key={item} className={`flex gap-2.5 ${invert ? 'text-white' : 'text-ink'}`}>
-          <Icon name="check" className={`mt-0.5 size-5 shrink-0 ${invert ? 'text-accent' : 'text-success'}`} />
+        <li key={item} className="flex gap-2.5 text-ink">
+          <Icon name="check" className="mt-0.5 size-5 shrink-0 text-success" />
           {item}
         </li>
       ))}
     </ul>
   )
 }
+
+// Same look as the in-app pricing page: white cards, the yearly plan outlined in the primary colour.
+const cardClass = (highlight: boolean) =>
+  `lp-reveal flex flex-col rounded-lg bg-surface p-6 shadow-card md:p-8 ${
+    highlight ? 'border-2 border-primary' : 'border border-border'
+  }`
 
 // Prices come from the same public endpoint the in-app pricing page uses, so the landing never shows a
 // price the server does not charge.
@@ -35,14 +41,13 @@ export function PricingSection() {
           center
         />
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
-          <article className="lp-reveal flex flex-col rounded-lg border border-border bg-surface p-6 shadow-card md:p-8">
+          <article className={cardClass(false)}>
             <h3 className="text-heading text-ink">Miễn phí</h3>
-            <p className="mt-3 text-4xl font-extrabold text-brand">0đ</p>
-            <p className="mt-1 text-sm text-ink-muted">Không giới hạn thời gian</p>
+            <p className="mt-3 text-3xl font-extrabold text-ink">0đ</p>
             <div className="mt-6 flex-1">
               <Features items={freeFeatures} />
             </div>
-            <Link to="/register" className={`${button('secondary')} lp-press mt-8`}>
+            <Link to="/register" className={`${button('secondary')} lp-press mt-8 w-full`}>
               Bắt đầu miễn phí
             </Link>
           </article>
@@ -61,23 +66,25 @@ export function PricingSection() {
           {plans.data?.plans.map((plan) => {
             const yearly = plan.plan === 'pro_year'
             return (
-              <article
-                key={plan.plan}
-                className={`lp-reveal flex flex-col rounded-lg p-6 md:p-8 ${
-                  yearly ? 'bg-brand text-white shadow-float' : 'border border-border bg-surface shadow-card'
-                }`}
-              >
-                <h3 className={`text-heading ${yearly ? 'text-white' : 'text-ink'}`}>{planNames[plan.plan]}</h3>
-                <p className={`mt-3 text-4xl font-extrabold ${yearly ? 'text-white' : 'text-brand'}`}>{vnd(plan.priceVnd)}</p>
-                <p className={`mt-1 text-sm ${yearly ? 'text-on-primary-muted' : 'text-ink-muted'}`}>cho {plan.days} ngày</p>
-                <div className="mt-6 flex-1">
-                  <Features items={proFeatures} invert={yearly} />
+              <article key={plan.plan} className={cardClass(yearly)}>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-heading text-ink">{planNames[plan.plan]}</h3>
+                  {yearly && <span className={badge('info')}>Tiết kiệm 2 tháng</span>}
                 </div>
+                <p className="mt-3 text-3xl font-extrabold text-ink">
+                  {vnd(plan.priceVnd)}{' '}
+                  <span className="text-base font-normal whitespace-nowrap text-ink-muted">/ {plan.days} ngày</span>
+                </p>
+                <div className="mt-6 flex-1">
+                  <Features items={proFeatures} />
+                </div>
+                {/* Buying needs an account: log in, then land on the in-app pricing page. */}
                 <Link
-                  to="/register"
-                  className={`${yearly ? 'inline-flex h-11 items-center justify-center rounded-sm bg-surface px-5 font-semibold text-brand hover:bg-primary-tint md:h-12' : button('primary')} lp-press mt-8`}
+                  to="/login"
+                  state={{ from: '/pricing' }}
+                  className={`${button(yearly ? 'primary' : 'secondary')} lp-press mt-8 w-full`}
                 >
-                  Tạo tài khoản để nâng cấp
+                  Mua {planNames[plan.plan]}
                 </Link>
               </article>
             )
