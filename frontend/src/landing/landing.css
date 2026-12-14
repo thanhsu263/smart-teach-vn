@@ -11,18 +11,19 @@
   background: linear-gradient(#c4d6ff, #e2ebff 50%, #f0f5ff);
 }
 
-/* Centre of the sun on the right page edge, level with the bottom of the fixed nav. */
+/* Centre of the sun on the right page edge, the whole disc just below the fixed nav (svg units:
+   centre 210 below the top, disc radius 91; 138 px wide on phones is a 0.657 scale). */
 .lp-sun {
   position: absolute;
   right: 0;
-  top: calc(4rem - 138px);
+  top: calc(4rem - 68px);
   width: 138px;
   height: 276px;
 }
 
 @media (width >= 48rem) {
   .lp-sun {
-    top: calc(4.5rem - 210px);
+    top: calc(4.5rem - 105px);
     width: 210px;
     height: 420px;
   }
@@ -202,16 +203,11 @@
   translate: -50% 0;
 }
 
-/* Cloud sea: its top edge is 117 (Figma) above the bottom of the hero; the stats band is 4rem up. */
+/* Cloud sea at the top of the stats band, which starts at the bottom of the hero. The cloud tops
+   are 0–32 (Figma) below the top of the file, so 32 up leaves no gap under the hero's last pixel. */
 .lp-sea {
   --h: 277;
-  top: calc(4rem - var(--band-h) * 117 / 277);
-}
-
-@media (width >= 48rem) {
-  .lp-sea {
-    top: calc(5rem - var(--band-h) * 117 / 277);
-  }
+  top: calc(var(--band-h) * -32 / 277);
 }
 
 .lp-sea svg {
@@ -276,24 +272,33 @@
       animation-range: entry 0% entry 35%;
     }
 
-    /* Journey layers drift down (far, mid) or up (bands) while their section crosses the screen. */
+    /* The rest of the page gets the hero's depth. Clouds lag behind the page while their section
+       crosses the screen: from --lp-drift above their Figma spot to --lp-drift below it, so they sit
+       on the spot when the section is in the middle. Far clouds and stars lag more than near ones. */
     .lp-far,
-    .lp-mid,
-    .lp-band {
+    .lp-mid {
       animation: lp-drift linear both;
       animation-timeline: view();
     }
 
     .lp-far {
-      --lp-drift: 80px;
+      --lp-drift: 16vh;
     }
 
     .lp-mid {
-      --lp-drift: 40px;
+      --lp-drift: 8vh;
     }
 
+    /* Cloud sea, dusk and dawn rise faster than the page, so each one rolls over the scene above it.
+       What they uncover below is the same colour as their bottom edge. */
     .lp-band {
-      --lp-drift: -24px;
+      --lp-lift: -48px;
+      animation: lp-lift linear both;
+      animation-timeline: view();
+    }
+
+    .lp-sea {
+      --lp-lift: -120px;
     }
 
     /* The four mountain ranges start 60/40/20/0 px low and settle as the footer comes in. */
@@ -310,10 +315,13 @@
 
     @media (width < 48rem) {
       .lp-far {
-        --lp-drift: 40px;
+        --lp-drift: 8vh;
       }
       .lp-band {
-        --lp-drift: -12px;
+        --lp-lift: -24px;
+      }
+      .lp-sea {
+        --lp-lift: -60px;
       }
       .lp-range {
         --lp-step: 10px;
@@ -337,7 +345,7 @@
 
 @keyframes lp-sun-rays {
   from {
-    opacity: 0.9;
+    opacity: 1;
   }
   to {
     transform: translate(-24px, 24px);
@@ -353,8 +361,17 @@
 }
 
 @keyframes lp-drift {
+  from {
+    transform: translateY(calc(var(--lp-drift) * -1));
+  }
   to {
     transform: translateY(var(--lp-drift));
+  }
+}
+
+@keyframes lp-lift {
+  to {
+    transform: translateY(var(--lp-lift));
   }
 }
 

@@ -19,6 +19,8 @@ export interface AuthState {
   /** Signs in with the ID token Google's button hands back; creates the account the first time. */
   loginWithGoogle: (credential: string) => Promise<void>
   logout: () => Promise<void>
+  /** True after the user signed out themselves, so protected pages send them home instead of to /login. */
+  signedOut: boolean
   /** After the user changed their own account, e.g. settings. */
   updateUser: (user: User) => void
 }

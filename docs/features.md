@@ -723,14 +723,22 @@ the stats band, a dusk band into the full-width night of the live quiz section, 
 of it, and four mountain ranges that rise into the footer. Those layers are 6.7 KB of SVG files
 plus inline SVG, and the Lighthouse numbers above were measured before them.
 
+The depth goes on past the hero: each section's far clouds move 16vh and near clouds 8vh against
+the page while they cross the screen (`view()` timeline), and the cloud sea, dusk and dawn bands
+rise a little faster than the page (phones get half of that). The cloud sea starts at the bottom
+edge of the hero, so the whole hero scene shows and only its cloud tops reach a few pixels up. The
+sun is painted after the sky clouds, so no cloud hides a ray, sits fully below the fixed nav,
+and does not move while the hero scrolls away, so it never slides under the nav. With
+`prefers-reduced-motion` nothing moves.
+
 **First screen budget (≤ 250 KB):** everything the landing page downloads before the first
 scroll, counted together: HTML, JavaScript and CSS (gzip), fonts and images. Measured on the
 production build in headless Chrome with the API blocked:
 
 | | Before | After |
 |---|---|---|
-| 1440 × 900 | 524.7 KB | 238.5 KB |
-| 375 × 812 | 389.2 KB | 238.5 KB |
+| 1440 × 900 | 524.7 KB | 238.6 KB |
+| 375 × 812 | 389.2 KB | 238.6 KB |
 | LCP element | a hero layer image (1440), hero text (375) | the heading (1440), hero text (375) |
 
 What changed:

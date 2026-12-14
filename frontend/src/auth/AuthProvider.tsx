@@ -8,6 +8,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [signedOut, setSignedOut] = useState(false)
 
   const clearSession = useCallback(() => {
     setAccessToken(null)
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const startSession = useCallback((data: AuthResponse) => {
     setAccessToken(data.accessToken)
+    setSignedOut(false)
     setUser(data.user)
   }, [])
 
@@ -50,13 +52,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.post('/api/auth/logout')
     } finally {
+      setSignedOut(true)
       clearSession()
     }
   }, [clearSession])
 
   const value = useMemo<AuthState>(
-    () => ({ user, loading, login, register, loginWithGoogle, logout, updateUser: setUser }),
-    [user, loading, login, register, loginWithGoogle, logout],
+    () => ({ user, loading, login, register, loginWithGoogle, logout, signedOut, updateUser: setUser }),
+    [user, loading, login, register, loginWithGoogle, logout, signedOut],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>
