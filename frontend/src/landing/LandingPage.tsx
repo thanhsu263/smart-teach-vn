@@ -8,6 +8,7 @@ import { DawnZone, DuskZone } from './Journey'
 import { LandingHeader } from './LandingHeader'
 import { PricingSection } from './PricingSection'
 import { ScrollRail } from './ScrollRail'
+import { DynamicSky, Stage } from './Stages'
 import {
   FeaturesSection,
   HowItWorksSection,
@@ -41,20 +42,35 @@ export function LandingPage() {
         Bỏ qua tới nội dung chính
       </a>
       <LandingHeader />
-      <main id="main" tabIndex={-1} className="relative isolate overflow-x-clip outline-none">
+      <main id="main" tabIndex={-1} className="lp-main relative isolate overflow-x-clip outline-none">
+        <DynamicSky />
         <Hero />
-        <StatsBand />
-        <FeaturesSection />
-        <TeacherSpaceSection />
-        <WhySection />
-        <HowItWorksSection />
-        <DuskZone />
-        <LiveQuizSection />
-        <DawnZone />
-        <AudiencesSection />
-        <PricingSection />
-        <FaqSection />
-        <FinalCta />
+        <Stage name="1-bien-may">
+          <StatsBand />
+          <FeaturesSection />
+        </Stage>
+        <Stage name="2-tren-may">
+          <TeacherSpaceSection />
+          <WhySection />
+          <HowItWorksSection />
+        </Stage>
+        <Stage name="3-hoang-hon">
+          <DuskZone />
+        </Stage>
+        <Stage name="4-dem">
+          <LiveQuizSection />
+        </Stage>
+        <Stage name="5-binh-minh">
+          <DawnZone />
+        </Stage>
+        <Stage name="6-ban-ngay">
+          <AudiencesSection />
+          <PricingSection />
+          <FaqSection />
+        </Stage>
+        <Stage name="7-ha-canh" last>
+          <FinalCta />
+        </Stage>
       </main>
       <LandingFooter />
       <ScrollRail />
