@@ -11,19 +11,19 @@
   background: linear-gradient(#c4d6ff, #e2ebff 50%, #f0f5ff);
 }
 
-/* Centre of the sun on the right page edge, the whole disc just below the fixed nav (svg units:
-   centre 210 below the top, disc radius 91; 138 px wide on phones is a 0.657 scale). */
+/* Centre of the sun on the right page edge, level with the bottom of the fixed nav (svg units:
+   centre 210 below the top; 138 px wide on phones is a 0.657 scale). */
 .lp-sun {
   position: absolute;
   right: 0;
-  top: calc(4rem - 68px);
+  top: calc(4rem - 138px);
   width: 138px;
   height: 276px;
 }
 
 @media (width >= 48rem) {
   .lp-sun {
-    top: calc(4.5rem - 105px);
+    top: calc(4.5rem - 210px);
     width: 210px;
     height: 420px;
   }

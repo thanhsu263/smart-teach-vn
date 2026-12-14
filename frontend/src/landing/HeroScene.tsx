@@ -72,9 +72,10 @@ export function HeroSceneFront() {
 }
 
 // Inline so it always sits in the top-right corner, even where the layers are cropped (375px).
-// Only the part left of the page edge is drawn: the circle's centre is on the right edge, just below
-// the nav. Painted after the sky clouds so none of them hides a ray. Speed 0: it stays where it is on
-// screen while the hero scrolls away, so it never slides up under the nav; the cloud sea covers it.
+// Only the part left of the page edge is drawn: the circle's centre is on the right edge, level with
+// the bottom of the nav. Painted after the sky clouds so none of them hides a ray. Speed 0: it stays
+// where it is on screen while the hero scrolls away, so it does not slide further under the nav; the
+// cloud sea covers it.
 function HeroSun() {
   return (
     <svg className="lp-layer lp-sun" style={speed(0)} viewBox="1230 -122 210 420">
@@ -96,7 +97,8 @@ function HeroSun() {
       </defs>
       <circle cx="1440" cy="88" r="210" fill="url(#lp-sun-glow)" />
       <g className="lp-sun-rays" stroke="#FFC933" strokeWidth="7" strokeLinecap="round">
-        <path d="M1429.2 191l-2.5 23.7M1406.3 186l-4.6 13.2M1385.1 175.9l-12.6 20.1M1366.7 161.3l-9.9 9.9M1352.1 142.9l-20.1 12.6M1342 121.7l-13.2 4.6M1337 98.8l-23.7 2.5" />
+        {/* 14 rays every 13 degrees, long and short in turn, round the half of the sun left of the page edge. */}
+        <path d="M1429.2 191.0l-2.5 23.7M1406.3 186.0l-4.6 13.2M1385.1 175.9l-12.6 20.2M1366.7 161.3l-9.9 9.9M1352.1 142.9l-20.2 12.6M1342.0 121.7l-13.2 4.6M1337.0 98.8l-23.7 2.5M1337.2 75.4l-13.9 -1.7M1342.6 52.6l-22.4 -8.1M1353.1 31.6l-11.7 -7.6M1368.0 13.5l-16.5 -17.1M1386.6 -0.8l-7.2 -12.0M1408.0 -10.5l-7.4 -22.6M1431.0 -15.2l-1.2 -13.9" />
       </g>
       <circle cx="1440" cy="88" r="91" fill="url(#lp-sun-disc)" filter="url(#lp-sun-shadow)" />
       <path d="M1359 88a81 81 0 0 0 81 81" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="4" strokeLinecap="round" />
