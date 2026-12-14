@@ -216,25 +216,217 @@
   height: 100%;
 }
 
-.lp-dusk {
-  --h: 218.5;
-  bottom: calc(var(--band-h) * -37 / 218.5);
-}
-
-.lp-dawn {
-  --h: 236.5;
-  top: calc(var(--band-h) * -96 / 236.5);
-}
-
-.lp-mountains {
-  --h: 275;
-}
-
 /* Content wrappers skip rendering while far off screen. On the wrapper, not the section, so the
    section's clouds are not clipped by the paint containment. */
 .lp-cv {
   content-visibility: auto;
   contain-intrinsic-size: auto 600px;
+}
+
+/* ---------- Stage scenes and the fixed sky behind the whole page (Stages.tsx) ---------- */
+
+/* A scene reaches --lp-ov past its sections (not below the last one) and fades over twice that, so
+   neighbouring scenes blend instead of meeting at a straight line. */
+.lp-scene {
+  --lp-ov: 18vh;
+  position: absolute;
+  inset: calc(var(--lp-ov) * -1) 0;
+  z-index: -5;
+  overflow: clip;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    transparent,
+    #000 calc(var(--lp-ov) * 2),
+    #000 calc(100% - var(--lp-ov) * 2),
+    transparent
+  );
+}
+
+.lp-scene-last {
+  bottom: 0;
+  mask-image: linear-gradient(transparent, #000 calc(var(--lp-ov) * 2));
+}
+
+/* The scene holds still on screen while its sections scroll over it. */
+.lp-scene-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+/* The landing scene stands on the bottom of the page, under the call to action. */
+.lp-scene-last .lp-scene-pin {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+/* Layers are 1440×900: centred, cropped on both sides below 1440 wide, cropped top and bottom to fit
+   the screen height. */
+.lp-scene img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, 1440px);
+  max-width: none;
+  height: 100%;
+  translate: -50% 0;
+  object-fit: cover;
+}
+
+/* The phone layer is drawn at phone width, so it is not cropped from the middle. */
+.lp-scene img.lp-depth-p {
+  left: 0;
+  width: 100%;
+  translate: none;
+}
+
+/* Depth: --lp-k orders the fades (far shows up first, leaves last), --lp-d is how far the layer
+   travels each way while its stage crosses the screen. */
+.lp-depth-1 {
+  --lp-k: 0;
+  --lp-d: 24px;
+}
+
+.lp-depth-2,
+.lp-depth-p {
+  --lp-k: 1;
+  --lp-d: 60px;
+}
+
+.lp-depth-3 {
+  --lp-k: 2;
+  --lp-d: 110px;
+}
+
+.lp-depth-4 {
+  --lp-k: 3;
+  --lp-d: 160px;
+}
+
+.lp-fixed-sky {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -15;
+  pointer-events: none;
+}
+
+.lp-fixed-sky > div {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-fixed-sky-day {
+  background-image: linear-gradient(#f5f8ff, #e3ebfd);
+}
+
+.lp-fixed-sky-sunset {
+  background-image: linear-gradient(#d6e2fc, #f6d9cf 40%, #c7a9d6 70%, #2a3f86);
+}
+
+.lp-fixed-sky-night {
+  background-image: linear-gradient(#0d2459, #142f70);
+}
+
+.lp-fixed-sky-sunrise {
+  background-image: linear-gradient(#102b68, #5a6fc4 35%, #f3c9b8 75%, #dce6fb);
+}
+
+.lp-fixed-sky-morning {
+  background-image: linear-gradient(#dce6fb, #f4f7ff);
+}
+
+/* Browsers with scroll-driven animations swap the per-section sky slices for the one fixed sky, and
+   fade the scenes in and out. Without them the scenes are simply there, over the slices. */
+@supports (animation-timeline: view()) {
+  .lp-sky-slice,
+  .lp-dusk-sky,
+  .lp-dawn-sky {
+    display: none;
+  }
+
+  .lp-fixed-sky {
+    display: block;
+  }
+
+  /* The fixed sky is in <main>, beside the interludes, so their timelines must be shared from here.
+     The clip keeps it behind <main>: main is positioned, so it paints after the footer and would
+     cover it. */
+  .lp-main {
+    timeline-scope: --lp-dusk, --lp-dawn;
+    clip-path: inset(0);
+  }
+
+  .lp-dusk-zone {
+    view-timeline-name: --lp-dusk;
+  }
+
+  .lp-dawn-zone {
+    view-timeline-name: --lp-dawn;
+  }
+
+  /* Each sky fades in over the one before it while its interlude scrolls past. */
+  .lp-fixed-sky-sunset,
+  .lp-fixed-sky-night,
+  .lp-fixed-sky-sunrise,
+  .lp-fixed-sky-morning {
+    animation: lp-fade-in linear both;
+  }
+
+  .lp-fixed-sky-sunset {
+    animation-timeline: --lp-dusk;
+    animation-range: cover 0% cover 25%;
+  }
+
+  .lp-fixed-sky-night {
+    animation-timeline: --lp-dusk;
+    animation-range: cover 45% cover 72%;
+  }
+
+  .lp-fixed-sky-sunrise {
+    animation-timeline: --lp-dawn;
+    animation-range: cover 20% cover 45%;
+  }
+
+  .lp-fixed-sky-morning {
+    animation-timeline: --lp-dawn;
+    animation-range: cover 55% cover 80%;
+  }
+
+  .lp-scene {
+    view-timeline-name: --lp-scene;
+  }
+
+  .lp-scene img {
+    animation:
+      lp-fade-in linear both,
+      lp-fade-out linear forwards;
+    animation-timeline: --lp-scene, --lp-scene;
+    animation-range:
+      entry calc(var(--lp-k) * 15%) entry calc(55% + var(--lp-k) * 15%),
+      exit calc(20% + var(--lp-k) * 10%) exit 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lp-scene img {
+      animation:
+        lp-fade-in linear both,
+        lp-fade-out linear forwards,
+        lp-depth linear both;
+      animation-timeline: --lp-scene, --lp-scene, --lp-scene;
+      animation-range:
+        entry calc(var(--lp-k) * 15%) entry calc(55% + var(--lp-k) * 15%),
+        exit calc(20% + var(--lp-k) * 10%) exit 100%,
+        normal;
+    }
+
+    /* Phones get half the travel. */
+    @media (width < 48rem) {
+      .lp-scene {
+        --lp-travel: 0.5;
+      }
+    }
+  }
 }
 
 /* ---------- Scroll-driven motion (CSS only; off for reduced motion and in old browsers) ---------- */
@@ -289,8 +481,8 @@
       --lp-drift: 8vh;
     }
 
-    /* Cloud sea, dusk and dawn rise faster than the page, so each one rolls over the scene above it.
-       What they uncover below is the same colour as their bottom edge. */
+    /* The cloud sea rises faster than the page, so it rolls over the hero.
+       What it uncovers below is the same colour as its bottom edge. */
     .lp-band {
       --lp-lift: -48px;
       animation: lp-lift linear both;
@@ -299,18 +491,6 @@
 
     .lp-sea {
       --lp-lift: -120px;
-    }
-
-    /* The four mountain ranges start 60/40/20/0 px low and settle as the footer comes in. */
-    .lp-mountains {
-      view-timeline-name: --lp-mtn;
-    }
-
-    .lp-range {
-      --lp-step: 20px;
-      animation: lp-rise linear both;
-      animation-timeline: --lp-mtn;
-      animation-range: entry 0% entry 100%;
     }
 
     @media (width < 48rem) {
@@ -322,9 +502,6 @@
       }
       .lp-sea {
         --lp-lift: -60px;
-      }
-      .lp-range {
-        --lp-step: 10px;
       }
     }
   }
@@ -375,9 +552,24 @@
   }
 }
 
-@keyframes lp-rise {
+@keyframes lp-depth {
   from {
-    transform: translateY(calc(var(--lp-rise) * var(--lp-step)));
+    transform: translateY(calc(var(--lp-d) * var(--lp-travel, 1)));
+  }
+  to {
+    transform: translateY(calc(var(--lp-d) * var(--lp-travel, 1) * -1));
+  }
+}
+
+@keyframes lp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lp-fade-out {
+  to {
+    opacity: 0;
   }
 }
 

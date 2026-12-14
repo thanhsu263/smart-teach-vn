@@ -12,9 +12,10 @@ const podium = [
 
 export function LiveQuizSection() {
   return (
-    <section className="relative py-20 md:py-28" aria-labelledby="live-title">
+    // A full screen, so the night scene behind it has room for the moon and the clouds.
+    <section className="relative grid min-h-svh content-center py-20 md:py-28" aria-labelledby="live-title">
       <SectionScene name="night" />
-      <div className="lp-cv mx-auto max-w-6xl px-4 md:px-6">
+      <div className="lp-cv mx-auto w-full max-w-6xl px-4 md:px-6">
         <div className="lp-reveal grid items-center gap-10 lg:grid-cols-2">
           <div>
             <SectionHeading

@@ -4,7 +4,7 @@ import { BrandMark, Wordmark } from '../components/BrandMark'
 import { Icon } from '../components/Icon'
 import { button } from '../components/ui'
 import { DemoButton } from './DemoButton'
-import { Mountains, SectionScene } from './Journey'
+import { SectionScene } from './Journey'
 import { navItems } from './landing-nav'
 import { SectionHeading } from './ProductSections'
 
@@ -82,7 +82,6 @@ export function FinalCta() {
   return (
     <section id="start" className="relative px-4 pt-20 pb-32 md:px-6 md:pt-28 md:pb-56" aria-labelledby="start-title">
       <SectionScene name="cta" />
-      <Mountains />
       <div className="lp-reveal mx-auto max-w-6xl rounded-lg bg-primary px-6 py-14 text-center md:px-12 md:py-16">
         <h2 id="start-title" className="mx-auto max-w-2xl text-3xl leading-tight font-extrabold text-white md:text-4xl">
           Thử ngay với một lớp demo có sẵn.
