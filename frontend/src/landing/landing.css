@@ -273,6 +273,11 @@
   object-fit: cover;
 }
 
+/* Its ground is at the bottom of each layer, so crop from the top. */
+.lp-scene-last img {
+  object-position: 50% 100%;
+}
+
 /* The phone layer is drawn at phone width, so it is not cropped from the middle. */
 .lp-scene img.lp-depth-p {
   left: 0;
@@ -397,14 +402,21 @@
     view-timeline-name: --lp-scene;
   }
 
+  /* A scene fades out before the next one fades in, so two stages never show at once (the short
+     dusk stage would otherwise put its sun beside the night's moon). */
   .lp-scene img {
     animation:
       lp-fade-in linear both,
       lp-fade-out linear forwards;
     animation-timeline: --lp-scene, --lp-scene;
     animation-range:
-      entry calc(var(--lp-k) * 15%) entry calc(55% + var(--lp-k) * 15%),
-      exit calc(20% + var(--lp-k) * 10%) exit 100%;
+      entry calc(68% + var(--lp-k) * 4%) entry calc(88% + var(--lp-k) * 4%),
+      exit calc(15% - var(--lp-k) * 5%) exit calc(35% - var(--lp-k) * 5%);
+  }
+
+  /* The footer comes after the landing scene, so it would start to leave; it stays instead. */
+  .lp-scene-last img {
+    animation-name: lp-fade-in, none;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -415,9 +427,18 @@
         lp-depth linear both;
       animation-timeline: --lp-scene, --lp-scene, --lp-scene;
       animation-range:
-        entry calc(var(--lp-k) * 15%) entry calc(55% + var(--lp-k) * 15%),
-        exit calc(20% + var(--lp-k) * 10%) exit 100%,
+        entry calc(68% + var(--lp-k) * 4%) entry calc(88% + var(--lp-k) * 4%),
+        exit calc(15% - var(--lp-k) * 5%) exit calc(35% - var(--lp-k) * 5%),
         normal;
+    }
+
+    /* The landing scene rises into place and stops level with the footer, leaving no gap above it. */
+    .lp-scene-last img {
+      animation-name: lp-fade-in, none, lp-settle;
+      animation-range:
+        entry calc(68% + var(--lp-k) * 4%) entry calc(88% + var(--lp-k) * 4%),
+        normal,
+        entry 0% exit 0%;
     }
 
     /* Phones get half the travel. */
@@ -558,6 +579,12 @@
   }
   to {
     transform: translateY(calc(var(--lp-d) * var(--lp-travel, 1) * -1));
+  }
+}
+
+@keyframes lp-settle {
+  from {
+    transform: translateY(calc(var(--lp-d) * var(--lp-travel, 1)));
   }
 }
 

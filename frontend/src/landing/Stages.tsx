@@ -9,13 +9,14 @@ type Layer = '1-far' | '2-mid' | '3-near-top' | '3-near' | '4-near'
 
 const four: Layer[] = ['1-far', '2-mid', '3-near-top', '4-near']
 const three: Layer[] = ['1-far', '2-mid', '3-near']
+const noTop: Layer[] = ['1-far', '2-mid', '4-near']
 
 const stages = {
-  '1-bien-may': four,
-  '2-tren-may': four,
+  '1-bien-may': noTop,
+  '2-tren-may': noTop,
   '3-hoang-hon': three,
   '4-dem': four,
-  '5-binh-minh': four,
+  '5-binh-minh': noTop,
   '6-ban-ngay': three,
   '7-ha-canh': four,
 }
