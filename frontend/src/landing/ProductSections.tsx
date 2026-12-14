@@ -28,9 +28,11 @@ export function SectionHeading({ eyebrow, title, lead, center = false, invert = 
   )
 }
 
+// Starts at the bottom of the hero, so the whole hero scene shows; only the sea's cloud tops reach a
+// few px up into it. The background is the sea's lowest colour, for when the sea rises on scroll.
 export function StatsBand() {
   return (
-    <div className="relative z-10 -mt-16 md:-mt-20">
+    <div className="relative z-10 bg-[#f5f8ff] pt-12 md:pt-16">
       <CloudSea />
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <dl className="grid grid-cols-2 gap-y-6 rounded-lg bg-primary px-4 py-7 text-white shadow-float md:grid-cols-4 md:px-8 md:py-9">

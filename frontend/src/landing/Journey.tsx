@@ -124,8 +124,9 @@ function NightSky() {
   )
 }
 
-/** Cloud sea over the bottom of the hero; the stats band sits on it. First screen, so not lazy. Inline
- * rather than an <img> so Chrome does not take this wide band as the LCP element instead of the heading. */
+/** Cloud sea just below the hero (only its cloud tops cross the edge); the stats band sits on it.
+ * First screen, so not lazy. Inline rather than an <img> so Chrome does not take this wide band as
+ * the LCP element instead of the heading. */
 export function CloudSea() {
   return (
     <div

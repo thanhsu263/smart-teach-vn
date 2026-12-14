@@ -47,13 +47,13 @@ export function HeroSceneBack() {
   return (
     <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
       <div className="lp-layer lp-sky" style={speed(0.2)} />
-      <HeroSun />
       <div className="lp-stage">
         <LayerArt name="sky" top={0} layerSpeed={0.2} />
         {BACK.map((layer) => (
           <LayerArt key={layer.name} name={layer.name} top={layer.top} layerSpeed={layer.speed} />
         ))}
       </div>
+      <HeroSun />
     </div>
   )
 }
@@ -72,10 +72,12 @@ export function HeroSceneFront() {
 }
 
 // Inline so it always sits in the top-right corner, even where the layers are cropped (375px).
-// Only the part left of the page edge is drawn: the circle's centre is on the right edge, under the nav.
+// Only the part left of the page edge is drawn: the circle's centre is on the right edge, just below
+// the nav. Painted after the sky clouds so none of them hides a ray. Speed 0: it stays where it is on
+// screen while the hero scrolls away, so it never slides up under the nav; the cloud sea covers it.
 function HeroSun() {
   return (
-    <svg className="lp-layer lp-sun" style={speed(0.2)} viewBox="1230 -122 210 420">
+    <svg className="lp-layer lp-sun" style={speed(0)} viewBox="1230 -122 210 420">
       <defs>
         <radialGradient id="lp-sun-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1440 88) scale(210)">
           <stop stopColor="#FFE9A3" stopOpacity="0.85" />
@@ -93,7 +95,7 @@ function HeroSun() {
         </filter>
       </defs>
       <circle cx="1440" cy="88" r="210" fill="url(#lp-sun-glow)" />
-      <g className="lp-sun-rays" opacity="0.9" stroke="#FFC933" strokeWidth="7" strokeLinecap="round">
+      <g className="lp-sun-rays" stroke="#FFC933" strokeWidth="7" strokeLinecap="round">
         <path d="M1429.2 191l-2.5 23.7M1406.3 186l-4.6 13.2M1385.1 175.9l-12.6 20.1M1366.7 161.3l-9.9 9.9M1352.1 142.9l-20.1 12.6M1342 121.7l-13.2 4.6M1337 98.8l-23.7 2.5" />
       </g>
       <circle cx="1440" cy="88" r="91" fill="url(#lp-sun-disc)" filter="url(#lp-sun-shadow)" />
