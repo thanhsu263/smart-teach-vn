@@ -11,28 +11,28 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.7",
+    "@hookform/resolvers": "^7.0.25",
     "@stomp/stompjs": "^7.5.0",
-    "@tanstack/react-query": "^5.108.1",
-    "axios": "^1.21.1",
+    "@tanstack/react-query": "^5.108.9",
+    "axios": "^1.22.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.92.0",
-    "react-router": "^8.5.2",
+    "react-hook-form": "^7.94.0",
+    "react-router": "^8.5.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.2",
     "@types/qrcode": "^1.5.6",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "oxlint": "^1.90.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.99.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "~7.0.2",
-    "vite": "^8.3.6",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }
